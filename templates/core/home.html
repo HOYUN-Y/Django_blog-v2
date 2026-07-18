@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if profile %}{{ profile.name }}{% if profile.tagline %} · {{ profile.tagline }}{% endif %}{% else %}류호윤 · 데이터·AI·풀스택 포트폴리오{% endif %}{% endblock %}
+{% block title_suffix %}{% endblock %}
+
+{% block content %}
+<div class="page page-enter home hero-split">
+
+  <!-- ── Hero ── -->
+  <section class="hero wrap">
+    <div class="hero-main">
+      <div class="kicker reveal hero-kicker" style="--d:0s">
+        {% if profile %}{{ profile.role }}{% endif %}
+      </div>
+      <h1 class="hero-name reveal" style="--d:.06s">
+        <span class="hero-greeting">안녕하세요,<br /></span>{% if profile %}{{ profile.name }}{% else %}류호윤{% endif %}입니다<span class="accent">.</span>
+      </h1>
+
+      <div class="hero-portrait reveal-fade" style="--d:.2s">
+        {% if profile and profile.portrait %}
+          <img src="{{ profile.portrait.url }}" alt="{{ profile.name }}" />
+        {% else %}
+          <img src="{% static 'img/portrait.jpg' %}" alt="Profile" />
+        {% endif %}
+        {% if profile.status_show %}
+        <div class="hero-portrait-tag" style="--status-color:{{ profile.status_color|default:'#3ddc84' }}">
+          <span class="status-dot"></span> {{ profile.status_text_en|default:profile.status_text_ko }}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="hero-copy reveal" style="--d:.18s">
+        <p class="hero-lede">{% if profile %}{{ profile.tagline }}{% endif %}</p>
+        <p class="hero-sub">{% if profile %}{{ profile.summary }}{% endif %}</p>
+      </div>
+
+      <div class="hero-actions reveal" style="--d:.36s">
+        <a href="{% url 'posts:list' %}" class="btn btn-primary">
+          작업 보기
+          <span class="arrow">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 12L12 4M12 4H6M12 4V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </a>
+        <a href="{% url 'core:about' %}" class="btn btn-ghost">역량 보기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Marquee ── -->
+  <div class="wrap">
+    <div class="marquee reveal-fade" style="--d:.5s">
+      <div class="marquee-track">
+        {% for _ in "12" %}
+        {% for kw in keywords %}
+        <span{% if kw.is_highlight %} class="o"{% endif %}>{{ kw.text }}</span><span class="star">✦</span>
+        {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 최근 포스트 캐러셀 ── -->
+  <section class="section wrap">
+    <div class="carousel">
+      <div class="carousel-head">
+        <div>
+          <div class="kicker">Recent</div>
+          <h2 style="margin-top:14px">최근 작업과 글</h2>
+        </div>
+        <div class="carousel-nav">
+          <button class="cnav" id="carPrev" aria-label="이전">‹</button>
+          <button class="cnav" id="carNext" aria-label="다음">›</button>
+        </div>
+      </div>
+
+      <div class="carousel-view" id="carouselView">
+        <div class="carousel-track" id="carouselTrack">
+          {% for post in recent_posts %}
+          <a href="{% url 'posts:detail' post.slug %}" class="slide-card">
+            <div class="slide-thumb {{ post.grad }}">
+              <span class="slide-bignum">{{ post.title_en|slice:":1"|default:post.title|slice:":1" }}</span>
+              <span class="kind-badge {{ post.kind }}">
+                {% if post.kind == "work" %}포트폴리오{% else %}블로그{% endif %}
+              </span>
+            </div>
+            <div class="slide-body">
+              {% if post.category %}
+              <span class="tag dot cat-{{ post.category.key }}">{{ post.category.label }}</span>
+              {% endif %}
+              <h3>{{ post.title }}</h3>
+              <p>{{ post.excerpt|truncatechars:90 }}</p>
+              <div class="slide-foot">
+                <span>{{ post.created_at|date:"Y.m" }}</span>
+                <span>{{ post.read_time }}</span>
+              </div>
+            </div>
+          </a>
+          {% empty %}
+          <p style="color:var(--text-muted);padding:40px 0">아직 작성된 글이 없습니다.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="carousel-dots" id="carouselDots"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:36px">
+      <a href="{% url 'posts:list' %}" class="section-link">
+        모든 포스트 보기
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="display:inline;vertical-align:middle"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const track = document.getElementById("carouselTrack");
+  const prevBtn = document.getElementById("carPrev");
+  const nextBtn = document.getElementById("carNext");
+  const dotsEl = document.getElementById("carouselDots");
+  if (!track) return;
+
+  let idx = 0;
+  let perView = 3;
+
+  function calcPerView() {
+    const w = window.innerWidth;
+    return w < 720 ? 1 : w < 1100 ? 2 : 3;
+  }
+
+  const items = track.querySelectorAll(".slide-card");
+  const total = items.length;
+
+  function maxIdx() { return Math.max(0, total - perView); }
+
+  function buildDots() {
+    dotsEl.innerHTML = "";
+    for (let i = 0; i <= maxIdx(); i++) {
+      const b = document.createElement("button");
+      b.className = "cdot" + (i === idx ? " on" : "");
+      b.setAttribute("aria-label", "슬라이드 " + (i + 1));
+      b.addEventListener("click", () => goTo(i));
+      dotsEl.appendChild(b);
+    }
+  }
+
+  function goTo(n) {
+    idx = Math.max(0, Math.min(maxIdx(), n));
+    track.style.transform = `translateX(calc(-${idx} * (100% + 24px) / ${perView}))`;
+    track.style.setProperty("--pv", perView);
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx >= maxIdx();
+    dotsEl.querySelectorAll(".cdot").forEach((d, i) => d.classList.toggle("on", i === idx));
+  }
+
+  function init() {
+    perView = calcPerView();
+    track.style.setProperty("--pv", perView);
+    goTo(0);
+    buildDots();
+  }
+
+  prevBtn.addEventListener("click", () => goTo(idx - 1));
+  nextBtn.addEventListener("click", () => goTo(idx + 1));
+  window.addEventListener("resize", init);
+
+  /* drag */
+  let dragX = 0, dragging = false;
+  track.addEventListener("mousedown", e => { dragging = true; dragX = e.clientX; });
+  track.addEventListener("mousemove", e => {
+    if (!dragging) return;
+    if (Math.abs(e.clientX - dragX) > 70) {
+      goTo(e.clientX < dragX ? idx + 1 : idx - 1);
+      dragging = false;
+    }
+  });
+  window.addEventListener("mouseup", () => { dragging = false; });
+
+  init();
+})();
+</script>
+{% endblock %}

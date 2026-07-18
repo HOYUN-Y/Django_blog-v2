@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}경력/학력 편집{% endblock %}
+
+{% block extra_css %}
+<style>
+.edit-wrap { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+.exp-grid { display: grid; grid-template-columns: 1fr 300px; gap: 32px; align-items: start; }
+/* table-layout: auto → 내용 기반 자동 폭 배분 */
+.exp-table { width: 100%; border-collapse: collapse; table-layout: auto; }
+.exp-table th { text-align: left; font-size: .72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; padding: 8px 14px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+.exp-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: .88rem; vertical-align: middle; }
+/* 유형·연도·표시·액션 셀은 내용 너비로 고정, 제목 셀만 늘어남 */
+.exp-table td.td-type,
+.exp-table th.th-type { width: 1%; white-space: nowrap; }
+.exp-table td.td-year,
+.exp-table th.th-year { width: 1%; white-space: nowrap; font-family: var(--font-mono); font-size: .83rem; }
+.exp-table td.td-show,
+.exp-table th.th-show { width: 1%; white-space: nowrap; text-align: center; }
+.exp-table td.td-act,
+.exp-table th.th-act  { width: 1%; white-space: nowrap; }
+/* 제목: 줄바꿈 허용하되 설명은 1줄 제한 */
+.exp-table td.td-title { min-width: 180px; }
+.exp-table td .desc { font-size:.76rem; color:var(--text-muted); margin-top:3px;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:420px; }
+.exp-table tr:hover td { background: var(--bg-alt); }
+.type-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: .7rem; font-weight: 700; }
+.type-education { background: rgba(37,99,235,.12); color: #2563eb; }
+.type-career { background: rgba(16,185,129,.12); color: #059669; }
+.type-certification { background: rgba(245,158,11,.12); color: #d97706; }
+.type-award { background: rgba(236,72,153,.12); color: #db2777; }
+.type-activity { background: rgba(139,92,246,.12); color: #7c3aed; }
+.add-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 24px; position: sticky; top: 80px; }
+.add-card h2 { font-size: .9rem; font-weight: 700; color: var(--heading); margin-bottom: 18px; }
+.field-sm { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
+.field-sm label { font-size: .72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.field-sm input, .field-sm select, .field-sm textarea {
+  padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: .87rem; outline: none;
+  transition: border-color .2s;
+}
+.field-sm input:focus, .field-sm select:focus, .field-sm textarea:focus { border-color: var(--accent); }
+.del-btn { padding: 3px 9px; border: 1px solid #e55; color: #e55; border-radius: 4px; background: none; cursor: pointer; font-size: .75rem; }
+.del-btn:hover { background: #e55; color: #fff; }
+.edit-inline-form { display: none; }
+.edit-inline-form.open { display: table-row; }
+@media(max-width:960px) { .exp-grid { grid-template-columns: 1fr; } .add-card { position: static; } .exp-table td .desc { max-width: 260px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="edit-wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin · Edit</div>
+      <h1>경력 / 학력 편집 <span class="accent">.</span></h1>
+    </div>
+
+    <div class="exp-grid reveal" style="--d:.1s">
+
+      <!-- 목록 -->
+      <div>
+        {% if experiences %}
+        <table class="exp-table">
+          <thead>
+            <tr>
+              <th class="th-type">유형</th>
+              <th class="th-year">연도</th>
+              <th>제목</th>
+              <th class="th-show">표시</th>
+              <th class="th-act"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exp in experiences %}
+            <tr>
+              <td class="td-type"><span class="type-badge type-{{ exp.exp_type }}">{{ exp.get_exp_type_display }}</span></td>
+              <td class="td-year">{{ exp.year }}</td>
+              <td class="td-title">
+                <strong>{{ exp.title }}</strong>
+                {% if exp.description %}<div class="desc">{{ exp.description|truncatechars:100 }}</div>{% endif %}
+              </td>
+              <td class="td-show">{% if exp.is_active %}✓{% else %}—{% endif %}</td>
+              <td style="white-space:nowrap">
+                <button class="action-link" onclick="toggleEdit({{ exp.pk }})" style="margin-right:4px">수정</button>
+                <form method="post" style="display:inline" onsubmit="return confirm('삭제하시겠습니까?')">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="pk" value="{{ exp.pk }}" />
+                  <button type="submit" class="del-btn">삭제</button>
+                </form>
+              </td>
+            </tr>
+            <!-- 인라인 수정 폼 -->
+            <tr class="edit-inline-form" id="editRow_{{ exp.pk }}">
+              <td colspan="5" style="padding:16px;background:var(--bg-alt)">
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="edit" />
+                  <input type="hidden" name="pk" value="{{ exp.pk }}" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+                    <div class="field-sm">
+                      <label>유형</label>
+                      <select name="exp_type">
+                        {% for val, lbl in exp.TYPE_CHOICES %}
+                        <option value="{{ val }}" {% if exp.exp_type == val %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="field-sm">
+                      <label>연도</label>
+                      <input type="text" name="year" value="{{ exp.year }}" placeholder="2024" />
+                    </div>
+                    <div class="field-sm">
+                      <label>순서</label>
+                      <input type="number" name="order" value="{{ exp.order }}" min="0" />
+                    </div>
+                  </div>
+                  <div class="field-sm" style="margin-bottom:12px">
+                    <label>제목</label>
+                    <input type="text" name="title" value="{{ exp.title }}" />
+                  </div>
+                  <div class="field-sm" style="margin-bottom:12px">
+                    <label>설명</label>
+                    <textarea name="description" rows="2">{{ exp.description }}</textarea>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+                    <input type="checkbox" name="is_active" id="ia_{{ exp.pk }}" {% if exp.is_active %}checked{% endif %} style="accent-color:var(--accent)" />
+                    <label for="ia_{{ exp.pk }}" style="font-size:.87rem">공개 표시</label>
+                  </div>
+                  <div style="display:flex;gap:8px">
+                    <button type="submit" class="btn btn-primary" style="padding:7px 18px">저장</button>
+                    <button type="button" class="btn btn-ghost" style="padding:7px 14px" onclick="toggleEdit({{ exp.pk }})">취소</button>
+                  </div>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="color:var(--text-muted);padding:40px 0">등록된 항목이 없습니다. 오른쪽에서 추가하세요.</p>
+        {% endif %}
+      </div>
+
+      <!-- 추가 카드 -->
+      <div class="add-card">
+        <h2>+ 새 항목 추가</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add" />
+          <div class="field-sm">
+            <label>유형 *</label>
+            <select name="exp_type">
+              <option value="education">학력</option>
+              <option value="career">경력</option>
+              <option value="certification">자격증</option>
+              <option value="award">수상</option>
+              <option value="activity">활동</option>
+            </select>
+          </div>
+          <div class="field-sm">
+            <label>연도 *</label>
+            <input type="text" name="year" placeholder="2024 또는 2022-2024" required />
+          </div>
+          <div class="field-sm">
+            <label>제목 *</label>
+            <input type="text" name="title" placeholder="컴퓨터공학 · 경영학 복수전공" required />
+          </div>
+          <div class="field-sm">
+            <label>설명</label>
+            <textarea name="description" rows="2" placeholder="Business Analytics 트랙 이수…"></textarea>
+          </div>
+          <div class="field-sm">
+            <label>순서 (낮을수록 위)</label>
+            <input type="number" name="order" value="0" min="0" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px">추가</button>
+        </form>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:8px" class="reveal" style="--d:.3s">
+      <a href="{% url 'core:about' %}" class="btn btn-ghost" target="_blank">소개 페이지 미리보기</a>
+      <a href="{% url 'core:admin_dashboard' %}" class="btn btn-ghost">대시보드로</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleEdit(pk) {
+  const row = document.getElementById('editRow_' + pk);
+  row.classList.toggle('open');
+}
+</script>
+{% endblock %}

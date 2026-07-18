@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}챗봇 관리{% endblock %}
+
+{% block extra_css %}
+<style>
+.cb-wrap { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+.cb-section { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 26px; margin-bottom: 24px; }
+.cb-section h2 { font-size: .9rem; font-weight: 700; color: var(--heading); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.cb-avatar-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.cb-avatar-prev { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0; overflow: hidden; }
+.cb-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.cb-field label { font-size: .75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.cb-field input[type=text] { padding: 10px 13px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: .92rem; outline: none; transition: border-color .2s; }
+.cb-field input[type=text]:focus { border-color: var(--accent); }
+.cb-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.cb-stat { flex: 1; min-width: 130px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.cb-stat .n { font-size: 1.7rem; font-weight: 700; color: var(--heading); line-height: 1.1; }
+.cb-stat .l { font-size: .78rem; color: var(--text-muted); margin-top: 4px; }
+.cb-log { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; background: var(--bg-elev); }
+.cb-log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.cb-log-time { font-size: .78rem; color: var(--text-muted); font-family: var(--font-mono); }
+.cb-log-session { font-size: .7rem; color: var(--text-muted); background: var(--bg-alt); padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono); }
+.cb-qa { display: flex; gap: 10px; margin-bottom: 10px; }
+.cb-qa .role { flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 700; }
+.cb-qa.q .role { background: var(--accent-soft); color: var(--accent); }
+.cb-qa.a .role { background: var(--bg-alt); color: var(--text-muted); }
+.cb-qa .text { font-size: .92rem; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.cb-sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.cb-src-tag { font-size: .72rem; color: var(--text-muted); background: var(--bg-alt); border: 1px solid var(--line); padding: 3px 8px; border-radius: 100px; }
+.cb-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 26px; }
+.cb-pager a, .cb-pager span { font-size: .85rem; color: var(--text-muted); }
+.cb-pager a { color: var(--accent); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.cb-pager a:hover { background: var(--accent-soft); }
+.cb-empty { color: var(--text-muted); padding: 40px 0; text-align: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="cb-wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin · Chatbot</div>
+      <h1>챗봇 관리 <span class="accent">.</span></h1>
+    </div>
+
+    {% if messages %}
+    <div style="margin-bottom:16px">
+      {% for msg in messages %}
+      <div style="color:{% if msg.tags == 'success' %}#2e7d50{% else %}#c53030{% endif %};background:{% if msg.tags == 'success' %}rgba(50,180,100,.1){% else %}rgba(220,50,50,.1){% endif %};border:1px solid {% if msg.tags == 'success' %}rgba(50,180,100,.25){% else %}rgba(220,50,50,.25){% endif %};border-radius:6px;padding:9px 14px;font-size:.88rem;margin-bottom:8px">
+        {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 챗봇 설정 -->
+    <div class="cb-section reveal" style="--d:.08s">
+      <h2>챗봇 아바타 · 헤더</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="cb-avatar-row" style="margin-bottom:18px">
+          <div class="cb-avatar-prev">
+            {% if cfg.avatar %}<img src="{{ cfg.avatar.url }}" alt="현재 아바타" style="width:100%;height:100%;object-fit:cover" />{% else %}HR{% endif %}
+          </div>
+          <div style="flex:1;min-width:220px">
+            <div class="cb-field" style="margin-bottom:8px">
+              <label>아바타 이미지 업로드 (JPG·PNG·WEBP, 4MB 이하)</label>
+              <input type="file" name="avatar" accept="image/*" style="font-size:.85rem;color:var(--text-muted)" />
+            </div>
+            {% if cfg.avatar %}
+            <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--text);cursor:pointer">
+              <input type="checkbox" name="clear_avatar" style="width:15px;height:15px;accent-color:var(--accent)" />
+              현재 아바타 제거 (HR 이니셜로 되돌림)
+            </label>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="cb-field">
+          <label>헤더 제목</label>
+          <input type="text" name="header_title" value="{{ cfg.header_title }}" placeholder="류호윤에게 물어보기" maxlength="60" />
+        </div>
+        <div class="cb-field">
+          <label>헤더 부제</label>
+          <input type="text" name="header_subtitle" value="{{ cfg.header_subtitle }}" placeholder="RAG · 포트폴리오 기반 답변" maxlength="80" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:6px">저장</button>
+      </form>
+    </div>
+
+    <!-- 대화 로그 -->
+    <div class="cb-section reveal" style="--d:.14s">
+      <h2>대화 로그</h2>
+
+      <div class="cb-stats">
+        <div class="cb-stat"><div class="n">{{ total }}</div><div class="l">전체 대화</div></div>
+        <div class="cb-stat"><div class="n">{{ today }}</div><div class="l">오늘</div></div>
+      </div>
+
+      {% for log in page_obj %}
+      <div class="cb-log">
+        <div class="cb-log-head">
+          <span class="cb-log-time">{{ log.created_at|date:"Y.m.d H:i:s" }}</span>
+          {% if log.session %}<span class="cb-log-session">{{ log.session.session_key|slice:":8" }}</span>{% endif %}
+        </div>
+        <div class="cb-qa q">
+          <span class="role">Q</span>
+          <span class="text">{{ log.question }}</span>
+        </div>
+        <div class="cb-qa a">
+          <span class="role">A</span>
+          <span class="text">{{ log.answer }}</span>
+        </div>
+        {% if log.source_list %}
+        <div class="cb-sources">
+          <span style="font-size:.72rem;color:var(--text-muted)">참조:</span>
+          {% for s in log.source_list %}<span class="cb-src-tag">{{ s }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="cb-empty">아직 대화 기록이 없습니다.</p>
+      {% endfor %}
+
+      {% if page_obj.paginator.num_pages > 1 %}
+      <div class="cb-pager">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← 이전</a>{% endif %}
+        <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">다음 →</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

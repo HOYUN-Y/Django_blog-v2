@@ -1,0 +1,114 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>(function(){try{var t=localStorage.getItem('site-theme');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
+  <title>{{ project.title }} · 프로젝트</title>
+  <meta name="description" content="{{ project.description|default:project.subtitle|truncatechars:120 }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml" />
+  <link rel="stylesheet" href="{% static 'css/portfolio.css' %}?v=3" />
+</head>
+<body class="pf pf-detail-body">
+
+  <header class="pf-dtop">
+    {% if is_admin %}
+    <a href="{% url 'portfolio:edit' %}#project" class="pf-back">← 프로젝트 목록</a>
+    {% else %}
+    <a href="{% url 'portfolio:page' %}#projects" class="pf-back">← 포트폴리오</a>
+    {% endif %}
+    <div class="pf-dtop-right">
+      {% if is_admin %}
+      <a href="{% url 'portfolio:project_edit' project.slug %}" class="pf-pill">✎ 이 프로젝트 편집</a>
+      <a href="{% url 'portfolio:page' %}#projects" class="pf-pill">포트폴리오</a>
+      {% endif %}
+      <button class="pf-theme-btn" id="pfThemeBtn" type="button" aria-label="테마 전환"><span class="pf-theme-ico"></span></button>
+    </div>
+  </header>
+
+  <main class="pf-detail">
+    <article>
+      <div class="pf-d-head">
+        {% if project.context %}<div class="pf-d-ctx">{{ project.context }}</div>{% endif %}
+        <h1 class="pf-d-title">{{ project.title }}</h1>
+        {% if project.subtitle %}<p class="pf-d-sub">{{ project.subtitle }}</p>{% endif %}
+
+        <div class="pf-d-meta">
+          {% if project.role %}<span><b>역할</b> {{ project.role }}</span>{% endif %}
+          {% if project.period %}<span><b>기간</b> {{ project.period }}</span>{% endif %}
+        </div>
+
+        {% if project.tag_list %}
+        <div class="pf-d-tags">
+          {% for t in project.tag_list %}<span class="pf-tag">{{ t }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if project.github_url or project.demo_url %}
+        <div class="pf-d-links">
+          {% if project.github_url %}<a href="{{ project.github_url }}" target="_blank" rel="noopener" class="pf-cbtn">GitHub ↗</a>{% endif %}
+          {% if project.demo_url %}<a href="{{ project.demo_url }}" target="_blank" rel="noopener" class="pf-cbtn">데모 ↗</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% if project.cover %}
+      <img class="pf-d-cover" src="{{ project.cover.url }}" alt="{{ project.title }}" />
+      {% endif %}
+
+      {% if project.description and project.body %}
+      <p class="pf-d-lede">{{ project.description }}</p>
+      {% endif %}
+
+      <div class="pf-article">
+        {% if body_html %}{{ body_html|safe }}{% else %}
+          <p class="pf-d-empty">아직 상세 내용이 없습니다.{% if is_admin %} <a href="{% url 'portfolio:project_edit' project.slug %}">상세 편집</a>에서 작성하세요.{% endif %}</p>
+        {% endif %}
+      </div>
+
+      <div class="pf-d-foot">
+        <a href="{% url 'portfolio:page' %}#projects" class="pf-cbtn">← 다른 프로젝트 보기</a>
+      </div>
+    </article>
+  </main>
+
+  <script>
+  (function(){
+    var b=document.getElementById('pfThemeBtn');
+    if(b) b.addEventListener('click',function(){
+      var cur=document.documentElement.getAttribute('data-theme')==='light'?'light':'dark';
+      var next=cur==='light'?'dark':'light';
+      document.documentElement.setAttribute('data-theme',next);
+      try{localStorage.setItem('site-theme',next);}catch(e){}
+    });
+  })();
+  </script>
+
+  {% if has_mermaid %}
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    function themeVars(){
+      var cs=getComputedStyle(document.documentElement);
+      var g=function(n,fb){return (cs.getPropertyValue(n)||"").trim()||fb;};
+      return { background:"transparent", primaryColor:g("--pf-card","#fff"),
+        primaryBorderColor:g("--pf-heading","#00215d"), primaryTextColor:g("--pf-text","#1a1a1a"),
+        tertiaryColor:g("--pf-bg2","#f4f6fb"), lineColor:g("--pf-accent","#5b8cff"),
+        fontFamily:g("--font-body","inherit"), fontSize:"15px" };
+    }
+    document.querySelectorAll("code.language-mermaid").forEach(function(code){
+      var pre=code.closest("pre"); if(!pre) return;
+      var div=document.createElement("div"); div.className="mermaid"; div.textContent=code.textContent;
+      pre.replaceWith(div);
+    });
+    mermaid.initialize({ startOnLoad:false, securityLevel:"loose", theme:"base", themeVariables:themeVars(), flowchart:{ htmlLabels:true, curve:"basis", padding:12 } });
+    var nodes=document.querySelectorAll(".mermaid");
+    if(nodes.length) mermaid.run({ nodes: Array.from(nodes) });
+  </script>
+  {% endif %}
+</body>
+</html>

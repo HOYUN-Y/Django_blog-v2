@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}프로필 편집{% endblock %}
+
+{% block extra_css %}
+<style>
+.edit-wrap { max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
+.edit-section { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 28px; margin-bottom: 24px; }
+.edit-section h2 { font-size: .95rem; font-weight: 700; color: var(--heading); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.field-row.full { grid-template-columns: 1fr; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.field input, .field textarea {
+  padding: 10px 13px; border: 1.5px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: .92rem;
+  outline: none; transition: border-color .2s;
+}
+.field input:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 80px; }
+.portrait-preview { width: 100px; height: 130px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); margin-bottom: 10px; }
+.edit-actions { display: flex; gap: 12px; margin-top: 8px; }
+@media(max-width:600px) { .field-row { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="edit-wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin · Edit</div>
+      <h1>프로필 편집 <span class="accent">.</span></h1>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <!-- 기본 정보 -->
+      <div class="edit-section reveal" style="--d:.08s">
+        <h2>기본 정보</h2>
+        <div class="field-row">
+          <div class="field">
+            <label>이름 (한글) *</label>
+            <input type="text" name="name" value="{{ profile.name }}" required />
+          </div>
+          <div class="field">
+            <label>이름 (영문)</label>
+            <input type="text" name="name_en" value="{{ profile.name_en }}" placeholder="HOYUN RYU" />
+          </div>
+        </div>
+        <div class="field-row full">
+          <div class="field">
+            <label>역할 / 포지션</label>
+            <input type="text" name="role" value="{{ profile.role }}" placeholder="Data · AI · Dev · Marketing" />
+          </div>
+        </div>
+        <div class="field-row full">
+          <div class="field">
+            <label>한 줄 소개 (tagline)</label>
+            <input type="text" name="tagline" value="{{ profile.tagline }}" placeholder="데이터로 묻고, 마케팅으로 풀고, 코드로 만든다." />
+          </div>
+        </div>
+        <div class="field-row full">
+          <div class="field">
+            <label>요약 소개 (summary · 메인(홈) 페이지)</label>
+            <textarea name="summary">{{ profile.summary }}</textarea>
+          </div>
+        </div>
+        <div class="field-row full">
+          <div class="field">
+            <label>상세 소개 (bio · 소개 페이지)</label>
+            <textarea name="bio" style="min-height:120px">{{ profile.bio }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 연락처 -->
+      <div class="edit-section reveal" style="--d:.14s">
+        <h2>연락처 & 링크</h2>
+        <div class="field-row">
+          <div class="field">
+            <label>이메일</label>
+            <input type="email" name="email" value="{{ profile.email }}" />
+          </div>
+          <div class="field">
+            <label>위치</label>
+            <input type="text" name="location" value="{{ profile.location }}" placeholder="Seoul, KR" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>GitHub URL</label>
+            <input type="url" name="github_url" value="{{ profile.github_url }}" placeholder="https://github.com/..." />
+          </div>
+          <div class="field">
+            <label>LinkedIn URL</label>
+            <input type="url" name="linkedin_url" value="{{ profile.linkedin_url }}" placeholder="https://linkedin.com/in/..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- 프로필 사진 -->
+      <div class="edit-section reveal" style="--d:.2s">
+        <h2>프로필 사진</h2>
+        {% if profile.portrait %}
+        <img class="portrait-preview" src="{{ profile.portrait.url }}" alt="현재 프로필 사진" />
+        {% else %}
+        <img class="portrait-preview" src="{% static 'img/portrait.jpg' %}" alt="기본 이미지" />
+        {% endif %}
+        <div class="field">
+          <label>새 사진 업로드 (JPG, PNG)</label>
+          <input type="file" name="portrait" accept="image/*" style="font-size:.85rem;color:var(--text-muted)" />
+        </div>
+      </div>
+
+      <!-- 상태 뱃지 (Open to work) -->
+      <div class="edit-section reveal" style="--d:.24s">
+        <h2>상태 뱃지 · Open to work</h2>
+
+        <div class="field-row full" style="margin-bottom:18px">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.9rem;color:var(--text);text-transform:none;letter-spacing:0">
+            <input type="checkbox" name="status_show" {% if profile.status_show %}checked{% endif %} style="width:16px;height:16px;accent-color:var(--accent)" />
+            사이트에 상태 뱃지 표시 (사이드바 · 홈 사진)
+          </label>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>문구 (한글)</label>
+            <input type="text" name="status_text_ko" value="{{ profile.status_text_ko }}" placeholder="취업 준비 중" maxlength="50" />
+          </div>
+          <div class="field">
+            <label>문구 (영문)</label>
+            <input type="text" name="status_text_en" value="{{ profile.status_text_en }}" placeholder="Open to work" maxlength="50" />
+          </div>
+        </div>
+
+        <div class="field-row full">
+          <div class="field">
+            <label>표시등 색상 (팔레트 · Hex · 프리셋)</label>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              <input type="color" id="statusColor" name="status_color" value="{{ profile.status_color|default:'#3ddc84' }}"
+                     style="width:52px;height:38px;padding:2px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer" />
+              <div style="display:flex;gap:8px">
+                <button type="button" class="preset-swatch" data-color="#3ddc84" title="녹색" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#3ddc84;cursor:pointer"></button>
+                <button type="button" class="preset-swatch" data-color="#eab308" title="노란색" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#eab308;cursor:pointer"></button>
+                <button type="button" class="preset-swatch" data-color="#ef4444" title="빨간색" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#ef4444;cursor:pointer"></button>
+              </div>
+              <span id="statusPreview" class="status-pill" style="--status-color:{{ profile.status_color|default:'#3ddc84' }};background:var(--bg);border:1px solid var(--line);padding:6px 12px;border-radius:100px;display:inline-flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text)">
+                <span class="status-dot"></span>
+                <span id="statusPreviewText">{{ profile.status_text_ko }}{% if profile.status_text_ko and profile.status_text_en %} · {% endif %}{{ profile.status_text_en }}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="edit-actions reveal" style="--d:.26s">
+        <button type="submit" class="btn btn-primary">저장</button>
+        <a href="{% url 'core:about' %}" class="btn btn-ghost" target="_blank">소개 페이지 미리보기</a>
+        <a href="{% url 'core:admin_dashboard' %}" class="btn btn-ghost">대시보드로</a>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const color = document.getElementById("statusColor");
+  const preview = document.getElementById("statusPreview");
+  const previewText = document.getElementById("statusPreviewText");
+  const koInput = document.querySelector('input[name="status_text_ko"]');
+  const enInput = document.querySelector('input[name="status_text_en"]');
+  if (!color || !preview) return;
+
+  function updateText() {
+    const ko = koInput.value.trim(), en = enInput.value.trim();
+    previewText.textContent = (ko + (ko && en ? " · " : "") + en) || "(문구 없음)";
+  }
+  color.addEventListener("input", () => preview.style.setProperty("--status-color", color.value));
+  document.querySelectorAll(".preset-swatch").forEach(b =>
+    b.addEventListener("click", () => {
+      color.value = b.dataset.color;
+      preview.style.setProperty("--status-color", b.dataset.color);
+    })
+  );
+  koInput.addEventListener("input", updateText);
+  enInput.addEventListener("input", updateText);
+})();
+</script>
+{% endblock %}

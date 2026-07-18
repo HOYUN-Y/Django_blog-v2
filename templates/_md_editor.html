@@ -1,0 +1,396 @@
+{% comment %}
+재사용 Markdown 에디터 (EasyMDE + 이미지 업로드 + Mermaid 빌더 + draw.io).
+파라미터:
+  textarea_id  — 대상 textarea id (기본 "content")
+  upload_url   — 이미지 업로드 엔드포인트 URL (필수)
+  autosave_id  — 자동저장 고유 id (기본 "draft")
+전제: 같은 페이지에 <form> 안의 <textarea id="{{textarea_id}}"> 와 CSRF 토큰 필드가 존재.
+{% endcomment %}
+
+<link rel="stylesheet" href="https://unpkg.com/easymde/dist/easymde.min.css" />
+<!-- EasyMDE 툴바 아이콘용 (Font Awesome 4) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+<style>
+.EasyMDEContainer, .EasyMDEContainer .CodeMirror { max-width:100%; }
+.editor-preview svg, .editor-preview-side svg { max-width:100%; height:auto; }
+.EasyMDEContainer .editor-toolbar {
+  position: sticky; top: 0; z-index: 200; background: var(--bg); border-radius: 6px 6px 0 0;
+}
+.img-upload-btn.uploading { opacity: .5; pointer-events: none; }
+.editor-preview .mermaid, .editor-preview-side .mermaid { margin:1.4em 0; text-align:center; }
+.editor-preview .mermaid svg, .editor-preview-side .mermaid svg { max-width:100%; height:auto; }
+
+/* ── 다이어그램 모달 ── */
+.dgm-modal { display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.55); align-items:center; justify-content:center; padding:24px; }
+.dgm-modal.open { display:flex; }
+.dgm-box { background:var(--bg); border:1px solid var(--line); border-radius:14px; width:100%; max-width:940px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 70px rgba(0,0,0,.4); }
+.dgm-box-lg { max-width:1150px; height:88vh; }
+.dgm-head { display:flex; align-items:center; justify-content:space-between; padding:15px 20px; border-bottom:1px solid var(--line); }
+.dgm-head h3 { font-size:1rem; font-weight:700; color:var(--heading); }
+.dgm-head button { background:none; border:none; font-size:1.2rem; color:var(--text-muted); cursor:pointer; line-height:1; padding:0 4px; }
+.dgm-head button:hover { color:var(--accent); }
+.dgm-body { display:grid; grid-template-columns:1fr 1fr; flex:1; min-height:0; }
+.dgm-left { display:flex; flex-direction:column; border-right:1px solid var(--line); min-width:0; }
+.dgm-palette { display:flex; flex-direction:column; gap:8px; padding:12px; border-bottom:1px solid var(--line); }
+.dgm-pal-group { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.dgm-pal-group > span { font-size:.7rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; margin-right:2px; }
+.dgm-pal-group button { font-size:.78rem; padding:4px 9px; border:1px solid var(--line); border-radius:5px; background:var(--bg-alt); color:var(--text); cursor:pointer; }
+.dgm-pal-group button:hover { border-color:var(--accent); color:var(--accent); }
+.dgm-left textarea { flex:1; border:none; outline:none; resize:none; padding:14px; font-family:var(--font-mono); font-size:.85rem; line-height:1.6; background:var(--bg); color:var(--text); min-height:220px; }
+.dgm-right { overflow:auto; padding:16px; background:var(--bg-alt); min-width:0; display:flex; align-items:center; justify-content:center; }
+.dgm-preview { width:100%; text-align:center; }
+.dgm-preview .mermaid svg { max-width:100%; height:auto; }
+.dgm-foot { display:flex; gap:10px; justify-content:flex-end; padding:13px 20px; border-top:1px solid var(--line); }
+.dgm-box-lg iframe { flex:1; border:none; width:100%; background:#2a2a2a; }
+@media(max-width:760px){ .dgm-body{ grid-template-columns:1fr; } .dgm-left{ border-right:none; border-bottom:1px solid var(--line); } .dgm-right{ min-height:220px; } }
+</style>
+
+<!-- ── Mermaid 빌더 모달 ── -->
+<div class="dgm-modal" id="mmModal">
+  <div class="dgm-box">
+    <div class="dgm-head">
+      <h3>다이어그램 빌더 (Mermaid)</h3>
+      <button type="button" id="mmClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="dgm-body">
+      <div class="dgm-left">
+        <div class="dgm-palette">
+          <div class="dgm-pal-group">
+            <span>템플릿</span>
+            <button type="button" data-mmtpl="pipeline">파이프라인(가로)</button>
+            <button type="button" data-mmtpl="arch">아키텍처</button>
+            <button type="button" data-mmtpl="vertical">세로 흐름</button>
+          </div>
+          <div class="dgm-pal-group">
+            <span>삽입</span>
+            <button type="button" data-mmins="node">＋ 박스</button>
+            <button type="button" data-mmins="arrow">→ 화살표</button>
+            <button type="button" data-mmins="bi">↔ 양방향</button>
+            <button type="button" data-mmins="dot">⇢ 점선</button>
+            <button type="button" data-mmins="db">DB 원통</button>
+            <button type="button" data-mmins="decision">◇ 분기</button>
+          </div>
+        </div>
+        <textarea id="mmSrc" spellcheck="false" placeholder="flowchart LR ..."></textarea>
+      </div>
+      <div class="dgm-right">
+        <div class="dgm-preview" id="mmPreview"></div>
+      </div>
+    </div>
+    <div class="dgm-foot">
+      <button type="button" class="btn btn-ghost" id="mmCancel">취소</button>
+      <button type="button" class="btn btn-primary" id="mmInsert">본문에 삽입</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── draw.io 모달 ── -->
+<div class="dgm-modal" id="dioModal">
+  <div class="dgm-box dgm-box-lg">
+    <div class="dgm-head">
+      <h3>draw.io — 마우스로 그리기
+        <span style="font-weight:400;color:var(--text-muted);font-size:.8rem">· 그린 뒤 Save를 누르면 본문에 SVG로 삽입됩니다</span>
+      </h3>
+      <button type="button" id="dioClose" aria-label="닫기">✕</button>
+    </div>
+    <iframe id="dioFrame" title="draw.io"></iframe>
+  </div>
+</div>
+
+<script src="https://unpkg.com/easymde/dist/easymde.min.js"></script>
+<script>
+/* ── 파라미터 ── */
+const MDE_TEXTAREA_ID = "{{ textarea_id|default:'content' }}";
+const MDE_UPLOAD_URL = "{{ upload_url }}";
+const MDE_AUTOSAVE_ID = "{{ autosave_id|default:'draft' }}";
+
+/* 업로드 크기 상한 (MB) — 로컬 서버 경유 업로드 */
+const MDE_MAX_MB = 10;
+
+/* 이미지 업로드 헬퍼 */
+const _imgInput = document.createElement("input");
+_imgInput.type = "file";
+_imgInput.accept = "image/*";
+_imgInput.style.display = "none";
+document.body.appendChild(_imgInput);
+
+/* 서버 경유 업로드 */
+async function _uploadToServer(file) {
+  const fd = new FormData();
+  fd.append("image", file);
+  const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value
+    || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "";
+  fd.append("csrfmiddlewaretoken", csrfToken);
+  const res = await fetch(MDE_UPLOAD_URL, { method: "POST", body: fd, credentials: "same-origin" });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch { throw new Error(`서버 응답 오류 (${res.status}):\n${text.slice(0, 300)}`); }
+  if (!data.url) throw new Error(data.error || "업로드 실패");
+  return data.url;
+}
+
+function insertImageUpload(editor) {
+  _imgInput.value = "";
+  _imgInput.onchange = async function() {
+    const file = _imgInput.files[0];
+    if (!file) return;
+    if (file.size > MDE_MAX_MB * 1024 * 1024) {
+      alert("이미지 크기는 " + MDE_MAX_MB + "MB 이하여야 합니다. (현재: " + (file.size / 1024 / 1024).toFixed(1) + "MB)");
+      return;
+    }
+    const btn = document.querySelector(".editor-toolbar button[title='이미지 업로드']");
+    if (btn) btn.classList.add("uploading");
+
+    try {
+      const url = await _uploadToServer(file);
+      const cm = editor.codemirror;
+      const name = file.name.replace(/\.[^.]+$/, "");
+      cm.replaceSelection(`![${name}](${url})`);
+    } catch(e) {
+      alert("업로드 오류: " + e.message);
+    } finally {
+      if (btn) btn.classList.remove("uploading");
+    }
+  };
+  _imgInput.click();
+}
+
+/* 스니펫 삽입 헬퍼 */
+function insertSnippet(editor, text) {
+  const cm = editor.codemirror;
+  const cursor = cm.getCursor();
+  const linePrefix = cm.getLine(cursor.line).slice(0, cursor.ch);
+  const lead = (linePrefix.trim() === "") ? "" : "\n";
+  cm.replaceSelection(lead + text);
+  cm.focus();
+}
+
+const CODE_SNIPPET =
+`\`\`\`python
+def hello():
+    print("Hello, world!")
+\`\`\`
+`;
+
+function insertCodeBlock(editor) { insertSnippet(editor, CODE_SNIPPET); }
+
+/* EasyMDE 초기화 */
+const easyMDE = new EasyMDE({
+  element: document.getElementById(MDE_TEXTAREA_ID),
+  spellChecker: false,
+  autosave: { enabled: true, uniqueId: MDE_AUTOSAVE_ID, delay: 3000 },
+  toolbar: [
+    "bold","italic","heading","|",
+    "quote","unordered-list","ordered-list","|",
+    "link",
+    { name: "image", action: insertImageUpload, className: "fa fa-image img-upload-btn", title: "이미지 업로드" },
+    "table",
+    { name: "codeblock", action: insertCodeBlock, className: "fa fa-code", title: "코드블록" },
+    { name: "mermaid", action: function () { window.__openMermaidBuilder && window.__openMermaidBuilder(); }, className: "fa fa-sitemap", title: "다이어그램 빌더 (Mermaid)" },
+    { name: "drawio", action: function () { window.__openDrawio && window.__openDrawio(); }, className: "fa fa-pencil-square-o", title: "draw.io — 마우스로 그리기" },
+    "|",
+    "preview","side-by-side","fullscreen","|",
+    "guide"
+  ],
+  previewRender: function (plainText, preview) {
+    const html = easyMDE.markdown(plainText);
+    if (window.__refreshPreviewMermaid) window.__refreshPreviewMermaid(preview);
+    return html;
+  },
+  placeholder: "Markdown으로 본문을 작성하세요…",
+  minHeight: "360px",
+});
+window.easyMDE = easyMDE;
+window.insertSnippet = insertSnippet;
+
+/* 폼 제출 시 에디터 값 동기화 (textarea가 속한 form) */
+(function () {
+  const ta = document.getElementById(MDE_TEXTAREA_ID);
+  const form = ta && ta.closest("form");
+  if (form) form.addEventListener("submit", function () { ta.value = easyMDE.value(); });
+})();
+</script>
+
+<!-- 미리보기용 Mermaid 렌더러 + 빌더/draw.io -->
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  function themeVars() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n, fb) => (cs.getPropertyValue(n) || "").trim() || fb;
+    return {
+      background: "transparent",
+      primaryColor: g("--bg-elev", "#ffffff"),
+      primaryBorderColor: g("--heading", "#00215d"),
+      primaryTextColor: g("--text", "#1a1a1a"),
+      secondaryColor: g("--accent-soft", "#ffe8dc"),
+      tertiaryColor: g("--bg-alt", "#f4f6fb"),
+      lineColor: g("--accent", "#FF6A1A"),
+      fontFamily: g("--font-body", "inherit"),
+      fontSize: "15px",
+    };
+  }
+
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",
+    suppressErrorRendering: true,
+    theme: "base",
+    themeVariables: themeVars(),
+    flowchart: { htmlLabels: true, curve: "basis", padding: 12 },
+  });
+
+  let _timer = null, _busy = false, _pending = null;
+
+  async function _run(scope) {
+    if (_busy) { _pending = scope; return; }
+    _busy = true;
+    try {
+      scope.querySelectorAll("code.language-mermaid").forEach(function (code) {
+        const pre = code.closest("pre");
+        if (!pre) return;
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = code.textContent;
+        pre.replaceWith(div);
+      });
+      const nodes = scope.querySelectorAll(".mermaid:not([data-processed])");
+      if (nodes.length) {
+        mermaid.initialize({ themeVariables: themeVars() });
+        await mermaid.run({ nodes: Array.from(nodes) });
+      }
+    } catch (e) { /* 작성 중 문법 오류 무시 */ }
+    _busy = false;
+    if (_pending) { const s = _pending; _pending = null; _run(s); }
+  }
+
+  window.__refreshPreviewMermaid = function (scope) {
+    clearTimeout(_timer);
+    _timer = setTimeout(function () { _run(scope); }, 150);
+  };
+
+  /* ── Mermaid 빌더 ── */
+  const MM_TEMPLATES = {
+    pipeline:
+`flowchart LR
+  A["① 단계<br/><small>설명</small>"] --> B["② 단계<br/><small>설명</small>"]
+  B --> C["③ 단계<br/><small>설명</small>"]`,
+    arch:
+`flowchart LR
+  P["공공데이터포털<br/><small>API</small>"] --> API["API Routes<br/><small>프록시</small>"]
+  API <--> DB[("DB<br/><small>캐싱</small>")]
+  API --> UI["React UI<br/><small>화면</small>"]
+  CRON["Cron<br/><small>배치</small>"] -.-> DB`,
+    vertical:
+`flowchart TB
+  A["시작"] --> B{"조건?"}
+  B -->|예| C["처리 1"]
+  B -->|아니오| D["처리 2"]`,
+  };
+  const MM_INSERTS = {
+    node: '\n  N["제목<br/><small>부제</small>"]',
+    arrow: ' --> ',
+    bi: ' <--> ',
+    dot: ' -.-> ',
+    db: '\n  DB[("DB<br/><small>설명</small>")]',
+    decision: '\n  C{"조건?"}',
+  };
+
+  const mmModal = document.getElementById("mmModal");
+  const mmSrc = document.getElementById("mmSrc");
+  const mmPreview = document.getElementById("mmPreview");
+  let mmTimer = null;
+
+  function mmRender() {
+    clearTimeout(mmTimer);
+    mmTimer = setTimeout(async function () {
+      mmPreview.innerHTML = "";
+      const node = document.createElement("div");
+      node.className = "mermaid";
+      node.textContent = mmSrc.value;
+      mmPreview.appendChild(node);
+      try {
+        mermaid.initialize({ themeVariables: themeVars() });
+        await mermaid.run({ nodes: [node] });
+      } catch (e) {
+        mmPreview.innerHTML = '<p style="color:var(--text-muted);font-size:.85rem">문법을 확인하세요…</p>';
+      }
+    }, 200);
+  }
+
+  function mmInsertAtCursor(text) {
+    const s = mmSrc.selectionStart, e = mmSrc.selectionEnd;
+    mmSrc.value = mmSrc.value.slice(0, s) + text + mmSrc.value.slice(e);
+    mmSrc.selectionStart = mmSrc.selectionEnd = s + text.length;
+    mmRender();
+    mmSrc.focus();
+  }
+
+  window.__openMermaidBuilder = function () {
+    if (!mmSrc.value.trim()) mmSrc.value = MM_TEMPLATES.pipeline;
+    mmModal.classList.add("open");
+    mmRender();
+    setTimeout(function () { mmSrc.focus(); }, 50);
+  };
+  function mmClose() { mmModal.classList.remove("open"); }
+
+  mmModal.querySelectorAll("[data-mmtpl]").forEach(function (b) {
+    b.addEventListener("click", function () { mmSrc.value = MM_TEMPLATES[b.dataset.mmtpl]; mmRender(); mmSrc.focus(); });
+  });
+  mmModal.querySelectorAll("[data-mmins]").forEach(function (b) {
+    b.addEventListener("click", function () { mmInsertAtCursor(MM_INSERTS[b.dataset.mmins]); });
+  });
+  mmSrc.addEventListener("input", mmRender);
+  document.getElementById("mmInsert").addEventListener("click", function () {
+    const code = mmSrc.value.trim();
+    if (code) window.insertSnippet(window.easyMDE, "\n```mermaid\n" + code + "\n```\n");
+    mmClose();
+  });
+  document.getElementById("mmCancel").addEventListener("click", mmClose);
+  document.getElementById("mmClose").addEventListener("click", mmClose);
+  mmModal.addEventListener("click", function (e) { if (e.target === mmModal) mmClose(); });
+
+  /* ── draw.io ── */
+  const DIO_ORIGIN = "https://embed.diagrams.net";
+  const DIO_URL = DIO_ORIGIN + "/?embed=1&proto=json&spin=1&ui=dark&libraries=1&noExitBtn=0";
+  const dioModal = document.getElementById("dioModal");
+  const dioFrame = document.getElementById("dioFrame");
+
+  window.__openDrawio = function () {
+    dioFrame.src = DIO_URL;
+    dioModal.classList.add("open");
+  };
+  function dioClose() { dioModal.classList.remove("open"); dioFrame.src = "about:blank"; }
+  document.getElementById("dioClose").addEventListener("click", dioClose);
+
+  window.addEventListener("message", function (evt) {
+    if (evt.origin !== DIO_ORIGIN) return;
+    let msg;
+    try { msg = JSON.parse(evt.data); } catch (_) { return; }
+    if (msg.event === "init") {
+      dioFrame.contentWindow.postMessage(JSON.stringify({ action: "load", autosave: 0, xml: "" }), DIO_ORIGIN);
+    } else if (msg.event === "save") {
+      dioFrame.contentWindow.postMessage(JSON.stringify({ action: "export", format: "xmlsvg" }), DIO_ORIGIN);
+    } else if (msg.event === "export") {
+      dioInsertSvg(msg.data);
+      dioClose();
+    } else if (msg.event === "exit") {
+      dioClose();
+    }
+  });
+
+  function dioInsertSvg(data) {
+    let svg = data || "";
+    const m = /^data:image\/svg\+xml;base64,(.*)$/.exec(svg);
+    if (m) { try { svg = decodeURIComponent(escape(atob(m[1]))); } catch (e) { svg = ""; } }
+    if (!svg || svg.indexOf("<svg") < 0) return;
+    window.insertSnippet(window.easyMDE, "\n" + svg + "\n");
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (mmModal.classList.contains("open")) mmClose();
+    if (dioModal.classList.contains("open")) dioClose();
+  });
+</script>

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}역량 편집{% endblock %}
+
+{% block extra_css %}
+<style>
+.edit-wrap { max-width: 700px; margin: 0 auto; padding: 40px 24px 80px; }
+.skill-edit-row {
+  display: grid; grid-template-columns: 140px 80px 1fr; gap: 16px; align-items: center;
+  padding: 16px 20px; background: var(--bg-elev); border: 1px solid var(--line);
+  border-radius: 10px; margin-bottom: 12px;
+}
+.skill-label { font-weight: 700; color: var(--heading); font-size: .95rem; }
+.skill-label span { display: block; font-size: .75rem; color: var(--text-muted); font-weight: 400; }
+.val-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.val-wrap input[type=number] {
+  width: 68px; text-align: center; padding: 8px 6px; border: 1.5px solid var(--line);
+  border-radius: 6px; background: var(--bg); color: var(--text);
+  font-family: var(--font-mono); font-size: 1rem; font-weight: 700; outline: none;
+  transition: border-color .2s;
+}
+.val-wrap input[type=number]:focus { border-color: var(--accent); }
+.val-wrap .val-label { font-size: .7rem; color: var(--text-muted); }
+.note-input {
+  padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: .87rem;
+  outline: none; width: 100%; transition: border-color .2s;
+}
+.note-input:focus { border-color: var(--accent); }
+/* 미니 슬라이더 */
+.skill-bar-mini { height: 5px; background: var(--line); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.skill-bar-mini-fill { height: 100%; background: linear-gradient(90deg, var(--navy), var(--accent)); border-radius: 3px; transition: width .3s; }
+@media(max-width:600px) { .skill-edit-row { grid-template-columns: 1fr 70px; } .skill-edit-row .note-input { grid-column: 1/-1; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="edit-wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin · Edit</div>
+      <h1>역량 편집 <span class="accent">.</span></h1>
+      <p style="color:var(--text-muted);margin-top:8px">수치(0~100)와 설명을 수정한 뒤 저장하세요.</p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for skill in skills %}
+      <div class="skill-edit-row reveal" style="--d:{{ forloop.counter0 }}00ms">
+        <div class="skill-label">
+          {{ skill.label }}
+          <span>{{ skill.label_en }}</span>
+          <div class="skill-bar-mini">
+            <div class="skill-bar-mini-fill" id="bar_{{ skill.pk }}" style="width:{{ skill.value }}%"></div>
+          </div>
+        </div>
+        <div class="val-wrap">
+          <input type="number" name="value_{{ skill.pk }}" value="{{ skill.value }}"
+                 min="0" max="100" id="val_{{ skill.pk }}"
+                 oninput="document.getElementById('bar_{{ skill.pk }}').style.width=this.value+'%'" />
+          <span class="val-label">/ 100</span>
+        </div>
+        <input class="note-input" type="text" name="note_{{ skill.pk }}"
+               value="{{ skill.note }}" placeholder="설명 (예: SQL · 통계 · 시각화)" />
+      </div>
+      {% endfor %}
+
+      <div style="display:flex;gap:12px;margin-top:24px" class="reveal" style="--d:.5s">
+        <button type="submit" class="btn btn-primary">저장</button>
+        <a href="{% url 'core:about' %}" class="btn btn-ghost" target="_blank">소개 페이지 미리보기</a>
+        <a href="{% url 'core:admin_dashboard' %}" class="btn btn-ghost">대시보드로</a>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

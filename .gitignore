@@ -1,0 +1,30 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Django
+*.sqlite3
+# Vercel의 Django 프리셋이 빌드 때 collectstatic을 실행하므로 커밋하지 않는다.
+staticfiles/
+media/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Vercel
+.vercel/
+docs/archive/Django-blog/

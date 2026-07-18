@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if section %}섹션 수정: {{ section.title }}{% else %}새 커스텀 섹션{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.write-wrap { max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+.write-grid { display:grid; grid-template-columns:1fr 280px; gap:28px; align-items:start; }
+.write-main { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.write-side { display:flex; flex-direction:column; gap:16px; position:sticky; top:80px; }
+.field-group { display:flex; flex-direction:column; gap:6px; }
+.field-group label { font-size:.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+.field-group input, .field-group textarea { width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:.93rem; outline:none; }
+.field-group input:focus, .field-group textarea:focus { border-color:var(--accent); }
+.side-card { background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:20px; }
+.side-card h3 { font-size:.85rem; font-weight:700; color:var(--heading); margin-bottom:14px; text-transform:uppercase; letter-spacing:.06em; }
+.check-row { display:flex; align-items:center; gap:8px; font-size:.9rem; color:var(--text); margin-bottom:8px; cursor:pointer; }
+.check-row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); }
+.write-actions { display:flex; gap:12px; margin-top:8px; }
+@media (max-width:768px) { .write-grid { grid-template-columns:1fr; } .write-side { position:static; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="write-wrap">
+    <div class="page-header">
+      <div class="kicker">{% if section %}Edit{% else %}New{% endif %} · Custom Section</div>
+      <h1>{% if section %}커스텀 섹션 수정{% else %}새 커스텀 섹션{% endif %} <span class="accent">.</span></h1>
+    </div>
+
+    <form method="post" id="secForm">
+      {% csrf_token %}
+      <div class="write-grid">
+        <div class="write-main">
+          <div class="field-group">
+            <label for="title">제목 * (내비·헤더 라벨)</label>
+            <input id="title" name="title" type="text" value="{{ section.title|default:'' }}" required />
+          </div>
+          <div class="field-group">
+            <label for="title_en">영문 라벨 (헤더 우측)</label>
+            <input id="title_en" name="title_en" type="text" value="{{ section.title_en|default:'' }}" placeholder="PHILOSOPHY" />
+          </div>
+          <div class="field-group">
+            <label>본문 (Markdown · 다이어그램·코드·표 지원)</label>
+            <textarea id="content" name="body">{{ section.body|default:'' }}</textarea>
+          </div>
+        </div>
+
+        <div class="write-side">
+          <div class="side-card">
+            <h3>표시</h3>
+            <label class="check-row">
+              <input type="checkbox" name="is_visible" {% if not section or section.is_visible %}checked{% endif %} />
+              페이지에 표시
+            </label>
+            <div class="write-actions">
+              <button type="submit" class="btn btn-primary" style="flex:1">저장</button>
+              <a href="{% url 'portfolio:edit' %}" class="btn btn-ghost">취소</a>
+            </div>
+            <a href="{% url 'portfolio:page' %}" target="_blank" class="btn btn-ghost" style="width:100%;margin-top:8px;text-align:center">포트폴리오 미리보기</a>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% url 'posts:upload_image' as upload_url %}
+{% with slugpart=section.pk|default:'new' %}
+{% include "_md_editor.html" with textarea_id="content" upload_url=upload_url autosave_id="pfsec-draft-"|add:slugpart %}
+{% endwith %}
+{% endblock %}

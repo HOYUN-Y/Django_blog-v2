@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}자료실{% endblock %}
+
+{% block extra_css %}
+<style>
+.archive-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; margin-top:28px; }
+.doc-card { background:var(--bg-elev); border:1px solid var(--line); border-radius:10px; padding:24px; display:flex; flex-direction:column; gap:12px; transition:box-shadow .2s,transform .2s; }
+.doc-card:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
+.doc-header { display:flex; align-items:flex-start; gap:14px; }
+.doc-icon { width:44px; height:44px; background:var(--accent-soft); border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.doc-icon span { font-size:.7rem; font-weight:700; color:var(--accent); letter-spacing:.04em; }
+.doc-title { font-weight:700; color:var(--heading); font-size:.95rem; line-height:1.35; }
+.doc-desc { font-size:.85rem; color:var(--text-muted); line-height:1.55; flex:1; }
+.doc-meta { display:flex; align-items:center; justify-content:space-between; font-size:.78rem; color:var(--text-muted); }
+.doc-type-badge { padding:3px 8px; border-radius:4px; background:var(--bg-alt); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; }
+.archive-filters { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px; }
+/* 열림/잠김 상태 */
+.doc-head-text { min-width:0; }
+.doc-status { margin-left:auto; flex-shrink:0; display:inline-flex; align-items:center; gap:5px; font-size:.72rem; font-weight:700; padding:4px 10px; border-radius:100px; }
+.doc-card--open { border-color:var(--accent); }
+.doc-card--open .doc-status { color:#2e9e5b; background:rgba(46,158,91,.12); }
+.doc-card--locked .doc-status { color:var(--text-muted); background:var(--bg-alt); }
+/* 모바일: 필터 가로 스크롤, 카드 여백 */
+@media (max-width:640px) {
+  .archive-filters { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 0 4px; padding-bottom:2px; }
+  .archive-filters::-webkit-scrollbar { display:none; }
+  .archive-filters .filter-btn { flex:0 0 auto; }
+  .archive-filters .filter-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .doc-card { padding:20px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Archive</div>
+      <h1>자료실 <span class="accent">.</span></h1>
+      <p style="color:var(--text-muted);margin-top:8px">
+        파일 열람 시 접근 코드가 필요합니다.
+      </p>
+    </div>
+
+    <!-- 타입 필터 -->
+    <div class="archive-filters reveal" style="--d:.08s">
+      <a href="?type=all" class="filter-btn {% if current_type == 'all' %}active{% endif %}">전체</a>
+      <a href="?type=resume" class="filter-btn {% if current_type == 'resume' %}active{% endif %}">이력서/CV</a>
+      <a href="?type=certification" class="filter-btn {% if current_type == 'certification' %}active{% endif %}">자격증/성적표</a>
+      <a href="?type=project" class="filter-btn {% if current_type == 'project' %}active{% endif %}">프로젝트</a>
+      <a href="?type=etc" class="filter-btn {% if current_type == 'etc' %}active{% endif %}">기타</a>
+    </div>
+
+    <div class="archive-grid">
+      {% for doc in docs %}
+      <div class="doc-card {% if doc.access_password %}doc-card--locked{% else %}doc-card--open{% endif %} reveal" style="--d:{{ forloop.counter0|add:1 }}00ms">
+        <div class="doc-header">
+          <div class="doc-icon">
+            <span>{{ doc.get_extension }}</span>
+          </div>
+          <div class="doc-head-text">
+            <div class="doc-title">{{ doc.title }}</div>
+            <span class="doc-type-badge">{{ doc.get_doc_type_display }}</span>
+          </div>
+          <span class="doc-status">
+            {% if doc.access_password %}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            잠김
+            {% else %}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.9-1"/></svg>
+            열림
+            {% endif %}
+          </span>
+        </div>
+        {% if doc.description %}
+        <p class="doc-desc">{{ doc.description }}</p>
+        {% endif %}
+        <div class="doc-meta">
+          <span>{{ doc.uploaded_at|date:"Y.m.d" }}</span>
+          <a href="{% url 'archive:access' doc.pk %}" class="btn {% if doc.access_password %}btn-ghost{% else %}btn-primary{% endif %}" style="padding:6px 14px;font-size:.82rem">
+            {% if doc.access_password %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="margin-right:5px;vertical-align:middle"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.7"/></svg>
+            코드 입력
+            {% else %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="margin-right:5px;vertical-align:middle"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg>
+            열람하기
+            {% endif %}
+          </a>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="grid-column:1/-1">
+        <p style="color:var(--text-muted)">등록된 자료가 없습니다.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

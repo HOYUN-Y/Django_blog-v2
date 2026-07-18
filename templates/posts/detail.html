@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block meta_desc %}{{ post.excerpt }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark-dimmed.min.css" />
+<style>
+.article-wrap { max-width: 800px; margin: 0 auto; padding: 48px 24px 80px; }
+.article-meta { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:32px; }
+.article-title { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight:700; line-height:1.25; margin-bottom:16px; color:var(--heading); }
+/* 상세 페이지 부제: 홈용 .hero-lede의 max-width(40ch)를 풀어 본문 폭을 꽉 채운다 */
+.article-wrap .hero-lede { max-width:none; margin-top:0; }
+.article-hero { width:100%; border-radius:8px; margin-bottom:40px; aspect-ratio:16/7; object-fit:cover; }
+.article-body { font-size:1.05rem; line-height:1.85; color:var(--text); overflow-wrap:break-word; }
+/* 삽입된 SVG(draw.io 등)는 폭 제한 — 긴 도식이 본문을 넘치지 않게 */
+.article-body svg { max-width:100%; height:auto; }
+.article-body h1,.article-body h2,.article-body h3 { color:var(--heading); margin:2em 0 .6em; font-weight:700; }
+.article-body h2 { font-size:1.4rem; border-bottom:2px solid var(--line); padding-bottom:.4em; }
+.article-body p { margin-bottom:1.2em; }
+.article-body a { color:var(--accent); text-decoration:underline; }
+.article-body pre { background:var(--bg-alt); border-radius:6px; padding:1.2em; overflow-x:auto; margin:1.5em 0; font-size:.9rem; }
+.article-body code { font-family:var(--font-mono); font-size:.9em; }
+.article-body blockquote { border-left:3px solid var(--accent); margin:1.5em 0; padding:.5em 1.2em; background:var(--accent-soft); border-radius:0 6px 6px 0; }
+.article-body table { width:100%; border-collapse:collapse; margin:1.5em 0; }
+.article-body th,.article-body td { border:1px solid var(--line); padding:.6em 1em; }
+.article-body th { background:var(--bg-alt); font-weight:600; }
+.article-body img { max-width:100%; border-radius:6px; margin:1em 0; }
+/* Mermaid 다이어그램 */
+.article-body .mermaid { margin:1.8em 0; text-align:center; }
+.article-body .mermaid svg { max-width:100%; height:auto; }
+.article-body .mermaid small { opacity:.7; font-size:.82em; }
+.article-links { display:flex; gap:12px; flex-wrap:wrap; margin:32px 0; }
+.article-nav { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:48px; border-top:1px solid var(--line); padding-top:32px; }
+.article-nav a { display:block; padding:16px 20px; background:var(--bg-alt); border-radius:8px; transition:background .2s; }
+.article-nav a:hover { background:var(--accent-soft); }
+.nav-dir { font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+.nav-title { font-weight:600; color:var(--heading); font-size:.95rem; }
+.nav-next { text-align:right; }
+
+/* 관리자 상단 액션 바 */
+.admin-actionbar { display:flex; align-items:center; gap:10px; margin-bottom:20px; padding:10px 14px; background:var(--bg-alt); border:1px solid var(--line); border-radius:8px; }
+.admin-actionbar-label { font-size:.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; margin-right:auto; }
+.btn-sm { padding:5px 14px; font-size:.85rem; }
+.btn-sm:hover { transform:none; }
+
+/* ── 모바일 몰입형 상세 (커버 + 플로팅 뒤로/공유 + 겹침 시트) ── */
+.article-cover { display:none; }
+.article-float-nav { display:none; }
+@media (max-width:760px) {
+  .article-page { padding-top:0 !important; position:relative; }
+  .article-cover { display:flex; align-items:center; justify-content:center; width:100%; height:230px; position:relative; overflow:hidden; box-sizing:border-box; }
+  .article-cover img { width:100%; height:100%; object-fit:cover; }
+  .article-cover-initial { font-size:6rem; font-weight:700; color:rgba(255,255,255,.32); font-family:var(--font-display); }
+  .article-cover::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,16,46,.08), rgba(0,16,46,.42)); }
+  .article-float-nav { display:flex; position:absolute; top:12px; left:12px; right:12px; justify-content:space-between; z-index:3; }
+  .article-fab { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:rgba(0,16,46,.5); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.22); color:#fff; cursor:pointer; text-decoration:none; }
+  .article-wrap { margin-top:-22px; padding:26px 20px 60px; background:var(--bg); border-radius:20px 20px 0 0; position:relative; z-index:2; }
+  .back-link { display:none; }
+  .article-hero { display:none; }
+  .article-title { font-size:1.7rem; line-height:1.25; }
+  .article-nav { grid-template-columns:1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter article-page">
+
+  <!-- 모바일 몰입형 커버 (데스크톱 숨김) -->
+  <div class="article-cover {{ post.grad }}" aria-hidden="true">
+    {% if post.thumbnail %}
+    <img src="{{ post.thumbnail.url }}" alt="" />
+    {% else %}
+    <span class="article-cover-initial">{{ post.title_en|slice:":1"|default:post.title|slice:":1" }}</span>
+    {% endif %}
+  </div>
+
+  <!-- 플로팅 뒤로/공유 (모바일) -->
+  <div class="article-float-nav">
+    <a href="{% url 'posts:list' %}" class="article-fab" aria-label="목록으로">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <button type="button" class="article-fab" id="sharePostBtn" aria-label="공유">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="2.6" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="19" r="2.6" stroke="currentColor" stroke-width="1.7"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" stroke="currentColor" stroke-width="1.7"/></svg>
+    </button>
+  </div>
+
+  <div class="article-wrap">
+
+    <!-- 뒤로가기 (데스크톱) -->
+    <a href="{% url 'posts:list' %}" class="back-link reveal" style="--d:0s">
+      ← 목록으로
+    </a>
+
+    <!-- 관리자 액션 바 (상단, 로그인 시) -->
+    {% if user.is_authenticated %}
+    <div class="admin-actionbar reveal" style="--d:.04s">
+      <span class="admin-actionbar-label">관리자</span>
+      <a href="{% url 'posts:edit' post.slug %}" class="btn btn-ghost btn-sm">수정</a>
+      <form method="post" action="{% url 'posts:delete' post.slug %}" onsubmit="return confirm('정말 삭제하시겠습니까?')" style="margin:0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost btn-sm" style="color:#e55;border-color:#e55">삭제</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- 메타 -->
+    <div class="article-meta reveal" style="--d:.06s">
+      {% if post.category %}
+      <span class="tag dot cat-{{ post.category.key }}">{{ post.category.label }}</span>
+      {% endif %}
+      <span class="kind-badge {{ post.kind }}">
+        {% if post.kind == "work" %}포트폴리오{% else %}블로그{% endif %}
+      </span>
+      <span style="color:var(--text-muted);font-size:.85rem">{{ post.created_at|date:"Y년 m월 d일" }}</span>
+      {% if post.read_time %}<span style="color:var(--text-muted);font-size:.85rem">· {{ post.read_time }}</span>{% endif %}
+    </div>
+
+    <h1 class="article-title reveal" style="--d:.1s">{{ post.title }}</h1>
+    {% if post.kind == "work" and post.excerpt %}<p class="hero-lede reveal" style="--d:.16s;margin-bottom:32px">{{ post.excerpt }}</p>{% endif %}
+
+    <!-- 태그 -->
+    {% if post.tags.exists %}
+    <div class="tag-list reveal" style="--d:.2s;margin-bottom:28px">
+      {% for tag in post.tags.all %}<span class="tag">{{ tag.name }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 대표 이미지 -->
+    {% if post.thumbnail %}
+    <img class="article-hero reveal" style="--d:.22s" src="{{ post.thumbnail.url }}" alt="{{ post.title }}" />
+    {% endif %}
+
+    <!-- 외부 링크 -->
+    {% if post.github_url or post.reference_url %}
+    <div class="article-links reveal" style="--d:.24s">
+      {% if post.github_url %}
+      <a href="{{ post.github_url }}" class="btn btn-ghost" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0112 6.84c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.02 10.02 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>
+        GitHub
+      </a>
+      {% endif %}
+      {% if post.reference_url %}
+      <a href="{{ post.reference_url }}" class="btn btn-ghost" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="margin-right:6px"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        참고 링크
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 본문 -->
+    <div class="article-body reveal" style="--d:.28s">
+      {{ content_html|safe }}
+    </div>
+
+    <!-- 관리자 수정/삭제 -->
+    {% if user.is_authenticated %}
+    <div style="display:flex;gap:12px;margin-top:40px;padding-top:24px;border-top:1px solid var(--line)">
+      <a href="{% url 'posts:edit' post.slug %}" class="btn btn-ghost">수정</a>
+      <form method="post" action="{% url 'posts:delete' post.slug %}" onsubmit="return confirm('정말 삭제하시겠습니까?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost" style="color:#e55;border-color:#e55">삭제</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- 이전/다음 글 -->
+    <nav class="article-nav">
+      {% if prev_post %}
+      <a href="{% url 'posts:detail' prev_post.slug %}">
+        <div class="nav-dir">← 이전 글</div>
+        <div class="nav-title">{{ prev_post.title }}</div>
+      </a>
+      {% else %}<div></div>{% endif %}
+
+      {% if next_post %}
+      <a href="{% url 'posts:detail' next_post.slug %}" class="nav-next">
+        <div class="nav-dir">다음 글 →</div>
+        <div class="nav-title">{{ next_post.title }}</div>
+      </a>
+      {% else %}<div></div>{% endif %}
+    </nav>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+(function () {
+  // ```mermaid 블록을 다이어그램 컨테이너로 변환 (문법 강조 전에 처리)
+  document.querySelectorAll("code.language-mermaid").forEach(function (code) {
+    var pre = code.closest("pre");
+    if (!pre) return;
+    var div = document.createElement("div");
+    div.className = "mermaid";
+    div.textContent = code.textContent; // HTML 엔티티(&gt; 등) 자동 디코드
+    pre.replaceWith(div);
+  });
+  // 나머지 코드블록만 문법 강조
+  document.querySelectorAll("pre code").forEach(function (block) {
+    hljs.highlightElement(block);
+  });
+
+  // 공유 버튼 (모바일 몰입형): Web Share API → 폴백 클립보드 복사
+  var shareBtn = document.getElementById("sharePostBtn");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", function () {
+      var data = { title: document.title, url: location.href };
+      if (navigator.share) {
+        navigator.share(data).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(location.href).then(function () {
+          shareBtn.setAttribute("aria-label", "링크 복사됨");
+          shareBtn.style.borderColor = "var(--accent)";
+          setTimeout(function () { shareBtn.style.borderColor = ""; }, 1500);
+        });
+      }
+    });
+  }
+})();
+</script>
+{% if has_mermaid %}
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  // 사이트 CSS 변수에서 색상을 읽어 다이어그램을 테마에 맞춘다
+  function themeVars() {
+    var cs = getComputedStyle(document.documentElement);
+    var g = function (n, fb) { return (cs.getPropertyValue(n) || "").trim() || fb; };
+    return {
+      background: "transparent",
+      primaryColor: g("--bg-elev", "#ffffff"),
+      primaryBorderColor: g("--heading", "#00215d"),
+      primaryTextColor: g("--text", "#1a1a1a"),
+      secondaryColor: g("--accent-soft", "#ffe8dc"),
+      tertiaryColor: g("--bg-alt", "#f4f6fb"),
+      lineColor: g("--accent", "#FF6A1A"),
+      fontFamily: g("--font-body", "inherit"),
+      fontSize: "15px",
+    };
+  }
+
+  var nodes = Array.prototype.slice.call(document.querySelectorAll(".mermaid"));
+  nodes.forEach(function (n) { n.dataset.src = n.textContent; });
+
+  function renderAll() {
+    nodes.forEach(function (n) {
+      n.innerHTML = n.dataset.src;
+      n.removeAttribute("data-processed");
+    });
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "loose", // 글 작성자는 관리자(신뢰됨) — 라벨의 <br>·<small> 허용
+      suppressErrorRendering: true, // 문법 오류 시 에러 그래픽 대신 조용히 건너뜀
+      theme: "base",
+      themeVariables: themeVars(),
+      flowchart: { htmlLabels: true, curve: "basis", padding: 12 },
+    });
+    mermaid.run({ nodes: nodes });
+  }
+
+  renderAll();
+
+  // 다크/라이트 토글 시 다이어그램 색상도 다시 적용
+  var last = document.documentElement.getAttribute("data-theme");
+  new MutationObserver(function () {
+    var now = document.documentElement.getAttribute("data-theme");
+    if (now !== last) { last = now; renderAll(); }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
+{% endif %}
+{% endblock %}

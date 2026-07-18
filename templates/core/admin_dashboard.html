@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}관리자 대시보드{% endblock %}
+
+{% block extra_css %}
+<style>
+.dash-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:40px; }
+.stat-card { background:var(--bg-elev); border:1px solid var(--line); border-radius:10px; padding:24px 20px; text-align:center; }
+.stat-card .stat-num { font-size:2.2rem; font-weight:700; color:var(--accent); font-family:var(--font-display); line-height:1; }
+.stat-card .stat-label { font-size:.8rem; color:var(--text-muted); margin-top:6px; text-transform:uppercase; letter-spacing:.06em; }
+.dash-section { margin-bottom:40px; }
+.dash-section h2 { font-size:1.1rem; font-weight:700; color:var(--heading); margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.recent-list { display:flex; flex-direction:column; gap:10px; }
+.recent-item { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--bg-alt); border-radius:8px; gap:16px; }
+.recent-item-title { font-weight:600; color:var(--heading); font-size:.9rem; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recent-item-meta { font-size:.8rem; color:var(--text-muted); white-space:nowrap; }
+.recent-item-actions { display:flex; gap:8px; flex-shrink:0; }
+.action-link { font-size:.78rem; color:var(--accent); text-decoration:none; padding:3px 8px; border:1px solid var(--accent); border-radius:4px; white-space:nowrap; }
+.action-link:hover { background:var(--accent); color:#fff; }
+.quick-actions { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:40px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin</div>
+      <h1>대시보드 <span class="accent">.</span></h1>
+      <p style="color:var(--text-muted);margin-top:8px">안녕하세요, {{ user.username }}님.</p>
+    </div>
+
+    <!-- 통계 카드 -->
+    <div class="dash-grid reveal" style="--d:.08s">
+      <div class="stat-card">
+        <div class="stat-num">{{ post_count }}</div>
+        <div class="stat-label">전체 포스트</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ work_count }}</div>
+        <div class="stat-label">포트폴리오</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ blog_count }}</div>
+        <div class="stat-label">블로그</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ doc_count }}</div>
+        <div class="stat-label">자료실 파일</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ chat_count }}</div>
+        <div class="stat-label">챗봇 질문</div>
+      </div>
+      <div class="stat-card" style="{% if unread_count %}border-color:var(--accent){% endif %}">
+        <div class="stat-num" style="{% if unread_count %}color:var(--accent){% endif %}">{{ msg_count }}</div>
+        <div class="stat-label">
+          문의 메시지
+          {% if unread_count %}<span style="color:var(--accent);font-weight:700"> (미읽 {{ unread_count }})</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 빠른 작업 -->
+    <div class="quick-actions reveal" style="--d:.14s">
+      <a href="{% url 'posts:write' %}" class="btn btn-primary">+ 새 글 작성</a>
+      <a href="{% url 'archive:manage' %}" class="btn btn-ghost">자료 관리</a>
+      <a href="{% url 'core:profile_edit' %}" class="btn btn-ghost">프로필 편집</a>
+      <a href="{% url 'core:skills_edit' %}" class="btn btn-ghost">역량 편집</a>
+      <a href="{% url 'core:experience_edit' %}" class="btn btn-ghost">경력/학력</a>
+      <a href="/django-admin/" class="btn btn-ghost" target="_blank">Django Admin</a>
+    </div>
+
+    <!-- 최근 포스트 -->
+    <div class="dash-section reveal" style="--d:.2s">
+      <h2>최근 포스트</h2>
+      <div class="recent-list">
+        {% for post in recent_posts %}
+        <div class="recent-item">
+          <span class="kind-badge {{ post.kind }}">{% if post.kind == 'work' %}포트폴리오{% else %}블로그{% endif %}</span>
+          <span class="recent-item-title">{{ post.title }}</span>
+          <span class="recent-item-meta">{{ post.created_at|date:"Y.m.d" }}</span>
+          <div class="recent-item-actions">
+            <a href="{% url 'posts:detail' post.slug %}" class="action-link">보기</a>
+            <a href="{% url 'posts:edit' post.slug %}" class="action-link">수정</a>
+          </div>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted)">작성된 글이 없습니다.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 최근 챗봇 질문 -->
+    <div class="dash-section reveal" style="--d:.28s">
+      <h2>최근 챗봇 질문</h2>
+      <div class="recent-list">
+        {% for log in recent_chats %}
+        <div class="recent-item">
+          <span class="recent-item-title">{{ log.question }}</span>
+          <span class="recent-item-meta">{{ log.created_at|date:"m.d H:i" }}</span>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted)">챗봇 질문 내역이 없습니다.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 최근 문의 메시지 -->
+    <div class="dash-section reveal" style="--d:.34s">
+      <h2>
+        최근 문의 메시지
+        {% if unread_count %}
+        <span style="display:inline-block;margin-left:10px;padding:2px 10px;background:var(--accent);color:#fff;border-radius:100px;font-size:.72rem;font-weight:700;vertical-align:middle">NEW {{ unread_count }}</span>
+        {% endif %}
+      </h2>
+      <div class="recent-list">
+        {% for msg in recent_messages %}
+        <div class="recent-item" style="{% if not msg.is_read %}border-left:3px solid var(--accent);padding-left:13px{% endif %}">
+          <div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-weight:700;color:var(--heading);font-size:.9rem">{{ msg.name }}</span>
+              <span style="font-size:.78rem;color:var(--text-muted)">{{ msg.email }}</span>
+              {% if not msg.is_read %}<span style="font-size:.68rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:3px">미읽음</span>{% endif %}
+            </div>
+            <span class="recent-item-title" style="font-weight:400;color:var(--text-muted);font-size:.83rem">{{ msg.message|truncatechars:80 }}</span>
+          </div>
+          <span class="recent-item-meta">{{ msg.created_at|date:"m.d H:i" }}</span>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted)">수신된 문의 메시지가 없습니다.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

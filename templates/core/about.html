@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}소개{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── 소개 텍스트 → 역량을 전체 폭으로 세로 흐름. 간극은 사진이 아니라
+   row-gap(콘텐츠 기준)으로 결정되므로 텍스트 양에 따라 일정하게 유지 ── */
+.about-grid { display:grid; grid-template-columns:1fr; row-gap:40px; margin-bottom:52px; }
+/* 소개 문구(좌) + 작은 초상(우) */
+.about-intro { display:flex; gap:36px; align-items:flex-start; justify-content:space-between; }
+.about-info { max-width:92ch; }  /* 넓은 화면에서 소개 문구를 사진에 더 가깝게 (반응형: max-width라 좁아지면 자동 축소) */
+.about-portrait { width:148px; flex:none; border-radius:12px; overflow:hidden; aspect-ratio:3/4; box-shadow:0 8px 24px rgba(0,0,0,.18); }
+.about-portrait img { width:100%; height:100%; object-fit:cover; display:block; }
+
+/* ── 역량(점수) 섹션: 역량 바 + 레이더(육각형) 나란히 (전체 폭) ── */
+.score-section { margin-bottom:0; }
+.score-section > h2 { font-size:1.1rem; font-weight:700; color:var(--heading); margin-bottom:22px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.score-grid { display:grid; grid-template-columns:1fr minmax(280px,380px); gap:48px; align-items:center; }
+.skill-bars { display:flex; flex-direction:column; gap:16px; }
+.skill-bar-item .sb-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:.85rem; }
+.skill-bar-item .sb-name { font-weight:600; color:var(--heading); }
+.skill-bar-item .sb-note { font-size:.78rem; color:var(--text-muted); }
+.skill-bar-item .sb-track { height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+.skill-bar-item .sb-fill { height:100%; background:linear-gradient(90deg,var(--navy),var(--accent)); border-radius:3px; transition:width 1.2s var(--ease-out); }
+.score-radar { display:flex; flex-direction:column; align-items:center; }
+.score-radar .radar-wrap { width:100%; max-width:340px; }
+.score-radar .radar-cap { margin-top:10px; font-size:.78rem; color:var(--text-muted); text-align:center; }
+
+.exp-section { margin-bottom:44px; }
+.exp-section h2 { font-size:1.1rem; font-weight:700; color:var(--heading); margin-bottom:20px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.timeline { display:flex; flex-direction:column; gap:0; }
+.tl-item { display:grid; grid-template-columns:90px 1fr; gap:20px; padding-bottom:28px; position:relative; }
+.tl-item::before { content:''; position:absolute; left:97px; top:8px; bottom:0; width:1.5px; background:var(--line); }
+.tl-item:last-child::before { display:none; }
+.tl-dot { width:9px; height:9px; border-radius:50%; background:var(--accent); margin-top:5px; margin-left:auto; position:relative; z-index:1; flex-shrink:0; }
+.tl-year { font-size:.78rem; font-weight:700; color:var(--text-muted); font-family:var(--font-mono); text-align:right; padding-top:3px; }
+.tl-content h3 { font-size:.95rem; font-weight:700; color:var(--heading); margin-bottom:4px; }
+.tl-content p { font-size:.83rem; color:var(--text-muted); line-height:1.6; }
+.admin-edit-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px; padding:14px 16px; background:var(--accent-soft); border:1px solid var(--accent); border-radius:8px; align-items:center; }
+.admin-edit-bar span { font-size:.82rem; color:var(--accent); font-weight:600; }
+/* 좁은 화면: 역량 바+레이더는 세로로 쌓되, 소개 텍스트 옆 사진은 가로 배치 유지 */
+@media(max-width:820px){
+  .score-grid{ grid-template-columns:1fr; gap:32px; } .score-radar{ order:-1; }
+  .about-grid{ row-gap:32px; }
+  .about-intro{ gap:18px; }
+  .about-info{ flex:1; min-width:0; max-width:none; }  /* 남은 폭을 채워 사진과 수평 정렬 */
+  .about-portrait{ width:104px; }
+}
+@media(max-width:400px){ .about-portrait{ width:88px; } }
+/* 모바일: 프로필 중앙 정렬 (원형 사진 위 + 이름·소개 중앙) */
+@media(max-width:640px){
+  .about-intro{ flex-direction:column-reverse; align-items:center; text-align:center; gap:20px; }
+  .about-info{ flex:none; text-align:center; }
+  .about-portrait{ width:118px; aspect-ratio:1; border-radius:50%; }
+  /* 관리자 모드 버튼: 세로 일렬(각 버튼 한 줄) */
+  .admin-edit-bar{ flex-direction:column; align-items:stretch; }
+  .admin-edit-bar .btn{ width:100%; text-align:center; }
+}
+
+/* ── 포트폴리오 보기 CTA ── */
+.pf-cta{ margin-top:64px; }
+.pf-cta-inner{
+  display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;
+  background:linear-gradient(135deg, var(--bg-elev), var(--bg-alt));
+  border:1px solid var(--line); border-radius:18px; padding:34px 38px;
+}
+.pf-cta-copy h2{ margin:10px 0 8px; font-size:1.5rem; color:var(--heading); }
+.pf-cta-copy p{ margin:0; color:var(--text-muted); font-size:.94rem; max-width:520px; }
+.pf-cta-btn{ white-space:nowrap; display:inline-flex; align-items:center; gap:8px; }
+@media(max-width:640px){
+  .pf-cta-inner{ padding:26px 22px; }
+  .pf-cta-btn{ width:100%; justify-content:center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">About</div>
+      <h1>소개 <span class="accent">.</span></h1>
+    </div>
+
+    <!-- 관리자 편집 바 -->
+    {% if user.is_authenticated %}
+    <div class="admin-edit-bar reveal" style="--d:.04s">
+      <span>✏️ 관리자 모드</span>
+      <a href="{% url 'core:profile_edit' %}" class="btn btn-ghost" style="padding:5px 14px;font-size:.82rem">프로필 편집</a>
+      <a href="{% url 'core:skills_edit' %}" class="btn btn-ghost" style="padding:5px 14px;font-size:.82rem">역량 편집</a>
+      <a href="{% url 'core:experience_edit' %}" class="btn btn-ghost" style="padding:5px 14px;font-size:.82rem">경력/학력 편집</a>
+    </div>
+    {% endif %}
+
+    <!-- ── 프로필 소개(텍스트 + 작은 초상) ── -->
+    <div class="about-grid">
+      <div class="about-intro">
+        <div class="about-info">
+          <h2 class="reveal" style="--d:.06s;font-size:1.6rem;margin-bottom:16px">
+            {% if profile %}{{ profile.name }}{% endif %}<span class="accent">.</span>
+            <span style="font-size:1rem;font-weight:400;color:var(--text-muted);margin-left:10px">
+              {% if profile %}{{ profile.name_en }}{% endif %}
+            </span>
+          </h2>
+
+          <!-- bio 우선, 없으면 summary -->
+          <p class="reveal" style="--d:.12s;font-size:1rem;line-height:1.85;color:var(--text);margin-bottom:20px">
+            {% if profile %}{{ profile.bio|default:profile.summary }}{% endif %}
+          </p>
+
+          {% if profile %}
+          <p class="reveal" style="--d:.16s;font-size:.88rem;color:var(--text-muted)">
+            {% if profile.location %}📍 {{ profile.location }}{% endif %}
+            {% if profile.email %} ·
+              <a href="mailto:{{ profile.email }}" style="color:var(--accent)">{{ profile.email }}</a>
+            {% endif %}
+          </p>
+          {% endif %}
+        </div>
+
+        <div class="about-portrait reveal-fade" style="--d:.2s">
+          {% if profile and profile.portrait %}
+            <img src="{{ profile.portrait.url }}" alt="{{ profile.name }}" />
+          {% else %}
+            <img src="{% static 'img/portrait.jpg' %}" alt="Profile" />
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ── 역량(점수) — 역량 바 + 레이더(육각형) ── -->
+      {% if skills %}
+      <section class="score-section reveal" style="--d:.24s">
+      <div class="kicker" style="margin-bottom:12px">Skills</div>
+      <h2>역량<span class="accent">.</span></h2>
+      <div class="score-grid">
+        <!-- 역량 바 -->
+        <div class="skill-bars">
+          {% for s in skills %}
+          <div class="skill-bar-item">
+            <div class="sb-top">
+              <span class="sb-name">{{ s.label }}<span style="font-size:.75rem;color:var(--text-muted);margin-left:8px">{{ s.label_en }}</span></span>
+              <span class="sb-note">{{ s.note }}</span>
+            </div>
+            <div class="sb-track">
+              <div class="sb-fill" style="width:0%" data-val="{{ s.value }}"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- 레이더(육각형) 차트 -->
+        <div class="score-radar">
+          <div class="radar-wrap">
+            <svg class="radar" id="radarSvg" viewBox="0 0 400 400" role="img" aria-label="역량 레이더 차트">
+              <defs>
+                <radialGradient id="radarFill" cx="50%" cy="50%" r="65%">
+                  <stop offset="0%" style="stop-color:var(--accent);stop-opacity:0.55"/>
+                  <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0.12"/>
+                </radialGradient>
+                <filter id="radarGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="5" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <!-- 격자 링 & 축선은 JS로 그림 -->
+            </svg>
+            <div class="radar-labels" id="radarLabels"></div>
+          </div>
+          <div class="radar-cap">역량은 계속 차오르는 중 · Growing</div>
+        </div>
+      </div>
+      </section>
+      {% endif %}
+    </div><!-- /about-grid -->
+
+    <!-- ── 경력/학력/활동 타임라인 (DB) ── -->
+    {% for type_key, group in exp_groups.items %}
+    <section class="exp-section reveal" style="--d:.3s">
+      {% if group.label_en %}<div class="kicker" style="margin-bottom:10px">{{ group.label_en }}</div>{% endif %}
+      <h2>{{ group.label }}</h2>
+      <div class="timeline">
+        {% for exp in group.items %}
+        <div class="tl-item">
+          <div class="tl-year">{{ exp.year }}</div>
+          <div>
+            <div class="tl-dot" style="margin-left:0"></div>
+            <div class="tl-content">
+              <h3>{{ exp.title }}</h3>
+              {% if exp.description %}<p>{{ exp.description }}</p>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% empty %}
+    {% if user.is_authenticated %}
+    <div style="padding:32px;text-align:center;background:var(--bg-alt);border-radius:10px;border:1px dashed var(--line)">
+      <p style="color:var(--text-muted);margin-bottom:14px">경력/학력 항목이 없습니다.</p>
+      <a href="{% url 'core:experience_edit' %}" class="btn btn-primary">+ 항목 추가하기</a>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <!-- ── 주요 프로젝트 (활동 아래, 본문 폭에 맞춤) ── -->
+    {% if featured_posts %}
+    <div class="fp-section" id="featuredProjects">
+    <div class="fp-header reveal" style="--d:.1s">
+      <span class="kicker">Featured Projects</span>
+      <h2 class="fp-title">주요 프로젝트<span class="accent">.</span></h2>
+      <p class="fp-sub">AI 실무 교육 과정에서 직접 빌드한 프로젝트들입니다.</p>
+    </div>
+    <div class="fp-grid">
+      {% for post in featured_posts %}
+      <a class="fp-card reveal grad-{{ post.grad }}" href="{% url 'posts:detail' post.slug %}" style="--d:{{ forloop.counter0|add:'1' }}00ms">
+        <div class="fp-card-num">0{{ forloop.counter }}</div>
+        <div class="fp-card-body">
+          <div class="fp-card-cat">
+            {% if post.category %}{{ post.category.label }}{% endif %}
+            <span class="fp-card-kind">{{ post.read_time }}</span>
+          </div>
+          <h3 class="fp-card-title">{{ post.title }}</h3>
+          <p class="fp-card-excerpt">{{ post.excerpt }}</p>
+          <div class="fp-card-tags">
+            {% for tag in post.tags.all|slice:":4" %}
+            <span class="fp-tag">{{ tag.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="fp-card-arrow">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 10h12M12 5l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="fp-footer reveal" style="--d:.4s">
+      <a href="{% url 'posts:list' %}?kind=work" class="btn btn-ghost">
+        전체 프로젝트 보기
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="margin-left:6px"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+    </div>
+    {% endif %}
+
+    <!-- ── 포트폴리오 보기 CTA ── -->
+    <div class="pf-cta reveal" style="--d:.2s">
+      <div class="pf-cta-inner">
+        <div class="pf-cta-copy">
+          <span class="kicker">Portfolio</span>
+          <h2>학력·수상·프로젝트를 한눈에<span class="accent">.</span></h2>
+          <p>이력서형 포트폴리오 페이지에서 학력, 스킬, 수상·자격, 프로젝트를 정리해 볼 수 있습니다.</p>
+        </div>
+        <a href="{% url 'portfolio:page' %}" class="btn btn-primary pf-cta-btn">
+          포트폴리오 보기
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 12L12 4M12 4H6M12 4V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+
+  </div><!-- /wrap -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SKILLS = {{ skills_json|safe }};
+
+/* ── 레이더(육각형) 기하 헬퍼 ── */
+function radarPoint(cx, cy, R, frac, i, n) {
+  const ang = (-90 + (360 / n) * i) * (Math.PI / 180);
+  return [cx + R * frac * Math.cos(ang), cy + R * frac * Math.sin(ang)];
+}
+function ringPath(cx, cy, R, frac, n) {
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const [x, y] = radarPoint(cx, cy, R, frac, i, n);
+    d += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
+  }
+  return d + "Z";
+}
+const SVG_NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs) {
+  const e = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  return e;
+}
+
+function drawRadar(progress) {
+  const svg = document.getElementById("radarSvg");
+  const n = SKILLS.length;
+  if (!svg || n < 3) return;
+  const cx = 200, cy = 200, R = 144;
+  const rings = [0.25, 0.5, 0.75, 1];
+
+  svg.querySelectorAll(".radar-dyn").forEach(e => e.remove());
+
+  /* 격자 링 */
+  rings.forEach((f, k) => {
+    svg.appendChild(el("path", {
+      d: ringPath(cx, cy, R, f, n),
+      class: "radar-ring radar-dyn",
+      style: `opacity:${0.25 + k * 0.12}`,
+    }));
+  });
+
+  /* 축선 */
+  SKILLS.forEach((s, i) => {
+    const [x, y] = radarPoint(cx, cy, R, 1, i, n);
+    svg.appendChild(el("line", { x1: cx, y1: cy, x2: x, y2: y, class: "radar-axis radar-dyn" }));
+  });
+
+  /* 데이터 폴리곤 */
+  const pts = SKILLS.map((s, i) => radarPoint(cx, cy, R, (s.value / 100) * progress, i, n));
+  const dataPath = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ") + " Z";
+  svg.appendChild(el("path", {
+    d: dataPath,
+    style: "fill:url(#radarFill);stroke:var(--accent)",
+    "stroke-width": "2.5",
+    "stroke-linejoin": "round",
+    filter: "url(#radarGlow)",
+    class: "radar-dyn",
+  }));
+
+  pts.forEach(p => svg.appendChild(el("circle", { cx: p[0], cy: p[1], r: "4.5", class: "radar-vtx radar-dyn" })));
+  svg.appendChild(el("circle", { cx: cx, cy: cy, r: "3", class: "radar-core radar-dyn" }));
+
+  /* 라벨 */
+  const labelsEl = document.getElementById("radarLabels");
+  if (labelsEl) {
+    labelsEl.innerHTML = "";
+    SKILLS.forEach((s, i) => {
+      const [lx, ly] = radarPoint(50, 50, 50 * 0.92, 1, i, n);
+      const span = document.createElement("span");
+      span.className = "radar-tag";
+      span.style.left = lx + "%";
+      span.style.top = ly + "%";
+      span.textContent = s.label;
+      labelsEl.appendChild(span);
+    });
+  }
+}
+
+function animateRadar(dur = 1600) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { drawRadar(1); return; }
+  let start = 0;
+  function tick(now) {
+    if (!start) start = now;
+    const t = Math.min(1, (now - start) / dur);
+    drawRadar(1 - Math.pow(1 - t, 3)); // easeOutCubic
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* 최초엔 완성형으로 렌더 (스크롤 진입 시 애니메이션) */
+drawRadar(1);
+
+document.addEventListener("DOMContentLoaded", function () {
+  const fills = document.querySelectorAll(".sb-fill");
+  function animateBars() { fills.forEach(el => { el.style.width = el.dataset.val + "%"; }); }
+
+  const section = document.querySelector(".score-section");
+  if (section && "IntersectionObserver" in window) {
+    const obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { animateBars(); animateRadar(); obs.disconnect(); }
+      });
+    }, { threshold: 0.2 });
+    obs.observe(section);
+  } else {
+    animateBars();
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,346 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark" data-anim="on">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 테마 선적용: 저장된 테마를 렌더 전에 동기 적용해 라이트/다크 플래시(FOUC) 방지 -->
+  <script>(function(){try{var t=localStorage.getItem('site-theme');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
+  <title>{% block title %}{% if profile %}{{ profile.name }}{% else %}Portfolio{% endif %}{% endblock %}{% block title_suffix %} · {{ site_cfg.site_subtitle|default:"류호윤 · Data·AI·Dev" }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}{% if profile %}{{ profile.tagline }}{% endif %}{% endblock %}" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- Favicon (SVG · hy()) -->
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml" />
+
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=27" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app">
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Brand + 모바일 드로어 닫기 -->
+    <div class="sidebar-head">
+      <a href="{% url 'core:home' %}" class="brand" aria-label="홈으로">
+        <img src="{% static 'img/logo.svg' %}" alt="def hy()" class="brand-logo" />
+      </a>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="메뉴 닫기">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Nav -->
+    <nav class="nav">
+      <div class="nav-label">Menu</div>
+      <a href="{% url 'core:home' %}" class="nav-item {% if request.path == '/' %}active{% endif %}">
+        <span class="idx">01</span><span>홈</span><span class="en">Home</span>
+      </a>
+      <a href="{% url 'posts:list' %}" class="nav-item {% if 'posts' in request.path %}active{% endif %}">
+        <span class="idx">02</span><span>포스트</span><span class="en">Posts</span>
+      </a>
+      <a href="{% url 'archive:list' %}" class="nav-item {% if 'archive' in request.path %}active{% endif %}">
+        <span class="idx">03</span><span>자료실</span><span class="en">Archive</span>
+      </a>
+      <a href="{% url 'core:about' %}" class="nav-item {% if 'about' in request.path %}active{% endif %}">
+        <span class="idx">04</span><span>소개</span><span class="en">About</span>
+      </a>
+      <a href="{% url 'core:colophon' %}" class="nav-item {% if 'colophon' in request.path %}active{% endif %}">
+        <span class="idx">05</span><span>사이트 소개</span><span class="en">Colophon</span>
+      </a>
+      <a href="{% url 'core:contact' %}" class="nav-item {% if 'contact' in request.path %}active{% endif %}">
+        <span class="idx">06</span><span>연락처</span><span class="en">Contact</span>
+      </a>
+
+      {% if user.is_authenticated %}
+      <div class="nav-admin">
+        <div class="nav-label">Admin</div>
+        <a href="{% url 'core:admin_dashboard' %}" class="nav-item {% if 'admin-dashboard' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>대시보드</span><span class="en">Dashboard</span>
+        </a>
+        <a href="{% url 'posts:write' %}" class="nav-item {% if 'write' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>글쓰기</span><span class="en">Write</span>
+        </a>
+        <a href="{% url 'archive:manage' %}" class="nav-item {% if 'archive/manage' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>자료 관리</span><span class="en">Files</span>
+        </a>
+        <a href="{% url 'chatbot:manage' %}" class="nav-item {% if 'chatbot/manage' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>챗봇</span><span class="en">Chatbot</span>
+        </a>
+        <a href="{% url 'core:profile_edit' %}" class="nav-item {% if 'admin/profile' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>프로필 편집</span><span class="en">Profile</span>
+        </a>
+        <a href="{% url 'core:skills_edit' %}" class="nav-item {% if 'admin/skills' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>역량 편집</span><span class="en">Skills</span>
+        </a>
+        <a href="{% url 'core:experience_edit' %}" class="nav-item {% if 'admin/experience' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>경력/학력</span><span class="en">Experience</span>
+        </a>
+        <a href="{% url 'portfolio:edit' %}" class="nav-item {% if 'portfolio/edit' in request.path %}active{% endif %}">
+          <span class="idx">•</span><span>포트폴리오</span><span class="en">Portfolio</span>
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-foot">
+      {% if profile.status_show %}
+      <div class="status-pill" style="--status-color:{{ profile.status_color|default:'#3ddc84' }}">
+        <span class="status-dot"></span> {{ profile.status_text_ko }}{% if profile.status_text_ko and profile.status_text_en %} · {% endif %}{{ profile.status_text_en }}
+      </div>
+      {% endif %}
+      {% if user.is_authenticated %}
+      <div class="auth-row">
+        <span class="auth-ava">{{ user.username|slice:":2"|upper }}</span>
+        <span class="auth-meta">
+          <b>{{ user.username }}</b>
+          <span>관리자 ·
+            <form method="post" action="{% url 'core:logout' %}" style="display:inline">
+              {% csrf_token %}
+              <button type="submit" style="background:none;border:none;padding:0;color:inherit;cursor:pointer;font:inherit;text-decoration:underline">로그아웃</button>
+            </form>
+          </span>
+        </span>
+      </div>
+      {% else %}
+      <button class="auth-row ghost" id="loginModalBtn" style="width:100%;text-align:left;background:none;border:none;cursor:pointer;padding:0;font:inherit;color:inherit">
+        <span class="auth-ico">
+          <img src="{% static 'img/favicon.svg' %}" alt="" width="30" height="30" style="width:100%;height:100%;border-radius:5px;display:block" />
+        </span>
+        <span class="auth-meta"><b>로그인</b><span>관리자 / Admin</span></span>
+      </button>
+      {% endif %}
+
+      <div class="socials">
+        {% if profile and profile.github_url %}
+        <a class="social-btn" href="{{ profile.github_url }}" title="GitHub" aria-label="GitHub" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0112 6.84c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.02 10.02 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>
+        </a>
+        {% endif %}
+        {% if profile and profile.linkedin_url %}
+        <a class="social-btn" href="{{ profile.linkedin_url }}" title="LinkedIn" aria-label="LinkedIn" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.64h.05c.53-1 1.83-2.05 3.76-2.05C20.5 8.59 22 11.1 22 14.9V21h-4v-5.4c0-1.29-.02-2.95-1.8-2.95-1.8 0-2.08 1.4-2.08 2.85V21H9z"/></svg>
+        </a>
+        {% endif %}
+        {% if profile and profile.email %}
+        <a class="social-btn" href="mailto:{{ profile.email }}" title="Email" aria-label="Email">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M4 7l8 5 8-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </a>
+        {% endif %}
+        <button class="theme-toggle compact" id="themeToggle" title="테마 전환" aria-label="theme">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="theme-track"><span class="theme-knob"></span></span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Scrim (mobile overlay) -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ── Main content ── -->
+  <div class="main">
+    <!-- TopBar (mobile) -->
+    <div class="topbar">
+      <a href="{% url 'core:home' %}" class="brand" aria-label="홈으로">
+        <img src="{% static 'img/logo.svg' %}" alt="def hy()" class="brand-logo" />
+      </a>
+      <button class="burger" id="burgerBtn" aria-label="menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Django messages -->
+    {% if messages %}
+    <div class="messages-wrap" style="position:fixed;top:72px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;">
+      {% for message in messages %}
+      <div class="msg-toast msg-{{ message.tags }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="foot">
+      <div class="foot-inner">
+        <div class="foot-copy">© 2026 {% if profile %}{{ profile.name_en|default:profile.name }}{% else %}Hoyun Ryu{% endif %}
+          <svg class="foot-logo-mark" viewBox="3 -62.5 368.6 77.5" role="img" aria-label="def hy()">
+            <path class="fl-a" d="M18.00 0.72L18.00 0.72Q12.24 0.72 8.68-3.38Q5.11-7.49 5.11-14.40L5.11-14.40L5.11-25.13Q5.11-32.11 8.64-36.22Q12.17-40.32 18.00-40.32L18.00-40.32Q22.10-40.32 24.95-38.23Q27.79-36.14 28.94-32.40L28.94-32.40L28.66-41.47L28.66-52.56L37.66-52.56L37.66 0L28.87 0L28.87-7.20Q27.79-3.46 24.98-1.37Q22.18 0.72 18.00 0.72ZM21.38-7.06L21.38-7.06Q24.84-7.06 26.75-9.14Q28.66-11.23 28.66-15.05L28.66-15.05L28.66-24.55Q28.66-28.37 26.75-30.46Q24.84-32.54 21.38-32.54L21.38-32.54Q17.93-32.54 16.02-30.67Q14.11-28.80 14.11-24.91L14.11-24.91L14.11-14.69Q14.11-10.80 16.02-8.93Q17.93-7.06 21.38-7.06ZM64.87 0.72L64.87 0.72Q59.83 0.72 56.09-1.22Q52.34-3.17 50.29-6.73Q48.24-10.30 48.24-15.12L48.24-15.12L48.24-24.48Q48.24-29.30 50.29-32.87Q52.34-36.43 56.09-38.38Q59.83-40.32 64.87-40.32L64.87-40.32Q69.84-40.32 73.55-38.38Q77.26-36.43 79.31-32.94Q81.36-29.45 81.36-24.77L81.36-24.77L81.36-17.57L56.88-17.57L56.88-14.83Q56.88-10.80 58.97-8.75Q61.06-6.70 64.87-6.70L64.87-6.70Q67.68-6.70 69.66-7.67Q71.64-8.64 72-10.51L72-10.51L80.93-10.51Q79.99-5.40 75.60-2.34Q71.21 0.72 64.87 0.72ZM56.88-24.77L56.88-24.77L56.88-23.40L72.72-23.47L72.72-24.84Q72.72-28.94 70.70-31.18Q68.69-33.41 64.87-33.41L64.87-33.41Q60.91-33.41 58.90-31.14Q56.88-28.87 56.88-24.77ZM109.80 0L100.80 0L100.80-26.06L89.93-26.06L89.93-34.20L100.80-34.20L100.80-41.18Q100.80-46.37 104.26-49.46Q107.71-52.56 113.40-52.56L113.40-52.56L124.99-52.56L124.99-44.64L113.62-44.64Q111.89-44.64 110.84-43.67Q109.80-42.70 109.80-41.04L109.80-41.04L109.80-34.20L124.99-34.20L124.99-26.06L109.80-26.06L109.80 0Z"></path>
+            <path class="fl-n" d="M187.34 0L178.34 0L178.34-52.56L187.34-52.56L187.34-39.60L187.13-32.26Q187.85-36.00 190.66-38.16Q193.46-40.32 197.78-40.32L197.78-40.32Q203.62-40.32 207.11-36.43Q210.60-32.54 210.60-25.99L210.60-25.99L210.60 0L201.60 0L201.60-24.91Q201.60-28.58 199.69-30.56Q197.78-32.54 194.54-32.54L194.54-32.54Q191.16-32.54 189.25-30.53Q187.34-28.51 187.34-24.77L187.34-24.77L187.34 0ZM237.31 12.96L227.88 12.96L233.50-2.16L218.59-39.60L228.10-39.60L235.73-19.37Q236.38-17.57 237.02-15.44Q237.67-13.32 237.96-11.52L237.96-11.52Q238.18-13.32 238.79-15.44Q239.40-17.57 240.05-19.37L240.05-19.37L247.10-39.60L256.61-39.60L237.31 12.96Z"></path>
+            <path class="fl-a" d="M294.12-0.36L294.12 8.64Q283.18 6.12 277.20-1.26Q271.22-8.64 271.22-19.51L271.22-19.51L271.22-32.40Q271.22-43.20 277.20-50.54Q283.18-57.89 294.12-60.48L294.12-60.48L294.12-51.55Q287.71-50.04 284.00-44.89Q280.30-39.74 280.30-32.40L280.30-32.40L280.30-19.51Q280.30-12.17 284.00-7.02Q287.71-1.87 294.12-0.36L294.12-0.36ZM310.68 8.64L310.68 8.64L310.68-0.36Q317.09-1.87 320.80-7.02Q324.50-12.17 324.50-19.51L324.50-19.51L324.50-32.40Q324.50-39.74 320.80-44.89Q317.09-50.04 310.68-51.55L310.68-51.55L310.68-60.48Q321.62-57.89 327.60-50.54Q333.58-43.20 333.58-32.40L333.58-32.40L333.58-19.51Q333.58-8.64 327.60-1.26Q321.62 6.12 310.68 8.64Z"></path>
+            <rect class="fl-a" x="353.6" y="-52.6" width="16" height="52.6"></rect>
+          </svg>
+        </div>
+        <div class="foot-links">
+          <a href="{% url 'posts:list' %}">Posts</a>
+          <a href="{% url 'core:colophon' %}">Colophon</a>
+          <a href="{% url 'core:contact' %}">Contact</a>
+        </div>
+      </div>
+      <!-- 제작 크레딧 바 -->
+      <div class="foot-credits">
+        <div class="foot-credit-item">
+          <!-- Django 로고 (공식 초록) -->
+          <svg class="foot-logo django-logo" viewBox="0 0 24 24" aria-label="Django" fill="currentColor">
+            <path d="M11.146 0h3.924v18.166c-2.013.382-3.491.535-5.096.535-4.791 0-7.288-2.166-7.288-6.32 0-4.002 2.65-6.6 6.753-6.6.637 0 1.121.05 1.707.203zm0 9.143a3.894 3.894 0 00-1.325-.204c-1.988 0-3.134 1.223-3.134 3.365 0 2.09 1.096 3.236 3.109 3.236.433 0 .79-.025 1.35-.102V9.142zM21.314 6.06v9.098c0 3.134-.229 4.638-.917 5.937-.637 1.249-1.478 2.039-3.211 2.905l-3.644-1.733c1.733-.815 2.574-1.529 3.109-2.625.561-1.121.739-2.421.739-5.835V6.06h3.924zM17.39.002h3.924v3.924H17.39z"/>
+          </svg>
+          <span class="foot-credit-text">Powered by <strong>Django</strong></span>
+        </div>
+        <div class="foot-credit-divider">·</div>
+        <div class="foot-credit-item">
+          <svg class="foot-logo" viewBox="0 0 24 24" aria-label="Created by" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+          <span class="foot-credit-text">Created by <strong>Hoyun Ryu</strong></span>
+        </div>
+        <div class="foot-credit-divider">·</div>
+        <div class="foot-credit-item">
+          <!-- Anthropic / Claude 로고 -->
+          <svg class="foot-logo claude-logo" viewBox="0 0 24 24" aria-label="Claude" fill="currentColor">
+            <path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H4.71l-.08-.08v-1.047l.08-.08h6.004l.094-.104-.228-1.174-.067-.08H4.71l-.08-.08V9.27l.08-.08h6.552l.08-.067.456-1.322-.067-.12H4.71l-.08-.08V6.554l.08-.08h7.863l.08.067 1.416 3.77.094.03.094-.03 1.416-3.77.08-.067h7.863l.08.08v1.047l-.08.08h-5.835l-.067.12.456 1.321.08.068h6.552l.08.08v1.235l-.08.08h-6.004l-.067.079-.228 1.174.094.104h6.004l.08.08v1.047l-.08.08h-4.72l-.08.128.08.23 4.72 2.647.08.176-.416.96-.176.08-5.097-2.955-.134.04-1.389 3.848-.08.067h-1.39l-.08-.067-1.389-3.848-.134-.04-5.097 2.955-.176-.08-.416-.96.08-.176z"/>
+          </svg>
+          <span class="foot-credit-text">Augmented by <strong>Claude</strong></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ── Chatbot widget ── -->
+{% block chatbot %}
+<div id="chatbot-root"
+     data-avatar="{% if chatbot_cfg and chatbot_cfg.avatar %}{{ chatbot_cfg.avatar.url }}{% endif %}"
+     data-title="{% if chatbot_cfg and chatbot_cfg.header_title %}{{ chatbot_cfg.header_title }}{% else %}류호윤에게 물어보기{% endif %}"
+     data-subtitle="{% if chatbot_cfg and chatbot_cfg.header_subtitle %}{{ chatbot_cfg.header_subtitle }}{% else %}RAG · 포트폴리오 기반 답변{% endif %}"></div>
+{% endblock %}
+
+<!-- ── 로그인 모달 ── -->
+{% if not user.is_authenticated %}
+<div id="loginModal" style="display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center">
+  <!-- 배경 오버레이 -->
+  <div id="loginModalOverlay" style="position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px)"></div>
+  <!-- 모달 카드 -->
+  <div style="position:relative;z-index:1;width:min(380px,90vw);background:var(--bg-elev);border:1px solid var(--line);border-radius:16px;padding:36px 32px;box-shadow:0 24px 60px rgba(0,0,0,.25)">
+    <!-- 헤더 -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px">
+      <div>
+        <div style="font-size:.72rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Admin Access</div>
+        <h2 style="font-size:1.35rem;font-weight:700;color:var(--heading);margin:0">로그인</h2>
+      </div>
+      <button id="loginModalClose" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg-alt);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted)" aria-label="닫기">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <!-- 오류 메시지 -->
+    <div id="loginModalError" style="display:none;padding:10px 14px;background:rgba(220,50,50,.1);border:1px solid rgba(220,50,50,.25);border-radius:6px;color:#c53030;font-size:.85rem;margin-bottom:16px"></div>
+    <!-- 폼 -->
+    <form id="loginModalForm">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">
+        <label style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em">아이디</label>
+        <input id="loginModalUser" type="text" name="username" autocomplete="username" placeholder="admin"
+          style="padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:.92rem;outline:none;transition:border-color .2s"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--line)'"/>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:24px">
+        <label style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em">비밀번호</label>
+        <input id="loginModalPass" type="password" name="password" autocomplete="current-password" placeholder="••••••••"
+          style="padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:.92rem;outline:none;transition:border-color .2s"
+          onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--line)'"/>
+      </div>
+      <button type="submit" id="loginModalSubmit"
+        style="width:100%;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:var(--font-body);font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:8px">
+        로그인
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const modal    = document.getElementById("loginModal");
+  const overlay  = document.getElementById("loginModalOverlay");
+  const closeBtn = document.getElementById("loginModalClose");
+  const openBtn  = document.getElementById("loginModalBtn");
+  const form     = document.getElementById("loginModalForm");
+  const errBox   = document.getElementById("loginModalError");
+  const submitBtn = document.getElementById("loginModalSubmit");
+
+  function openModal() {
+    modal.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    setTimeout(() => document.getElementById("loginModalUser").focus(), 80);
+  }
+  function closeModal() {
+    modal.style.display = "none";
+    document.body.style.overflow = "";
+    errBox.style.display = "none";
+    errBox.textContent = "";
+  }
+
+  if (openBtn)  openBtn.addEventListener("click", openModal);
+  if (closeBtn) closeBtn.addEventListener("click", closeModal);
+  if (overlay)  overlay.addEventListener("click", closeModal);
+
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+  /* AJAX 로그인 제출 */
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    errBox.style.display = "none";
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = ".6";
+
+    const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
+    const body = new URLSearchParams({
+      username: document.getElementById("loginModalUser").value.trim(),
+      password: document.getElementById("loginModalPass").value,
+      csrfmiddlewaretoken: csrf,
+    });
+
+    try {
+      const res = await fetch("{% url 'core:login' %}", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Requested-With": "XMLHttpRequest" },
+        body: body.toString(),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        window.location.href = "{% url 'core:admin_dashboard' %}";
+      } else {
+        showErr(data.error || "로그인에 실패했습니다.");
+      }
+    } catch {
+      showErr("네트워크 오류가 발생했습니다.");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = "1";
+    }
+  });
+
+  function showErr(msg) {
+    errBox.textContent = msg;
+    errBox.style.display = "block";
+  }
+})();
+</script>
+{% endif %}
+
+<!-- ── JS ── -->
+<script src="{% static 'js/main.js' %}?v=3"></script>
+<script src="{% static 'js/chatbot.js' %}?v=10"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}페이지를 찾을 수 없습니다{% endblock %}
+{% block meta_desc %}요청하신 페이지를 찾을 수 없습니다.{% endblock %}
+
+{% block extra_css %}
+<style>
+.err-wrap {
+  min-height: 58vh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.err-code {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 14vw, 9rem);
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: -.04em;
+  color: var(--heading);
+  margin-bottom: 18px;
+}
+.err-code span { color: var(--accent); }
+.err-title {
+  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-weight: 700;
+  color: var(--heading);
+  margin-bottom: 12px;
+}
+.err-sub {
+  font-size: .95rem;
+  color: var(--text-muted);
+  line-height: 1.75;
+  margin-bottom: 32px;
+  max-width: 46ch;
+}
+.err-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .err-actions { width: 100%; }
+  .err-actions .btn { flex: 1; justify-content: center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+    <div class="err-wrap">
+      <div class="page-header reveal" style="--d:0s">
+        <div class="kicker">Error 404</div>
+      </div>
+      <div class="err-code reveal" style="--d:.06s">4<span>0</span>4</div>
+      <h1 class="err-title reveal" style="--d:.12s">페이지를 찾을 수 없습니다</h1>
+      <p class="err-sub reveal" style="--d:.18s">
+        주소가 바뀌었거나 삭제된 페이지일 수 있어요.<br/>
+        혹시 자료실 자료라면 열람 권한이 만료된 것일 수도 있습니다.
+      </p>
+      <div class="err-actions reveal" style="--d:.24s">
+        <a href="{% url 'core:home' %}" class="btn btn-primary">
+          홈으로 가기
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 12L12 4M12 4H6M12 4V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="{% url 'posts:list' %}" class="btn btn-ghost">글 둘러보기</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

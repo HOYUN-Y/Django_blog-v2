@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ doc.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.viewer-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:28px; }
+.viewer-header h1 { font-size:1.4rem; font-weight:700; color:var(--heading); }
+.pdf-frame { width:100%; height:78vh; border:1px solid var(--line); border-radius:8px; background:var(--bg-alt); }
+.viewer-actions { display:flex; gap:12px; flex-wrap:wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <a href="{% url 'archive:list' %}" class="back-link" style="display:inline-block;margin-bottom:24px">← 자료실로</a>
+
+    <div class="viewer-header reveal" style="--d:0s">
+      <div>
+        <div class="kicker">{{ doc.get_doc_type_display }}</div>
+        <h1>{{ doc.title }}</h1>
+      </div>
+      <div class="viewer-actions">
+        {% if doc.allow_download %}
+        <a href="{% url 'archive:view' doc.pk %}" class="btn btn-primary" download="{{ doc.original_filename }}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="margin-right:6px;vertical-align:middle">
+            <path d="M12 3v13M7 11l5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 20h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          다운로드
+        </a>
+        {% endif %}
+        <a href="{% url 'archive:list' %}" class="btn btn-ghost">목록으로</a>
+      </div>
+    </div>
+
+    <!-- PDF 미리보기 -->
+    <div class="reveal" style="--d:.1s">
+      {% if doc.get_extension == 'PDF' %}
+      <iframe class="pdf-frame" src="{% url 'archive:view' doc.pk %}" title="{{ doc.title }}">
+        <p>PDF를 표시할 수 없습니다.
+          <a href="{% url 'archive:view' doc.pk %}">여기</a>에서 열어보세요.
+        </p>
+      </iframe>
+      {% else %}
+      <div style="padding:60px;text-align:center;background:var(--bg-alt);border-radius:8px;border:1px solid var(--line)">
+        <p style="color:var(--text-muted);margin-bottom:20px">미리보기를 지원하지 않는 파일 형식입니다.</p>
+        {% if doc.allow_download %}
+        <a href="{% url 'archive:view' doc.pk %}" class="btn btn-primary" download>파일 다운로드</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

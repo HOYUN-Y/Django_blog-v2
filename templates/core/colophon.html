@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}사이트 소개{% endblock %}
+
+{% block extra_css %}
+<style>
+.colophon-section { margin-bottom:52px; }
+.colophon-section h2 { font-size:1.15rem; font-weight:700; color:var(--heading); margin-bottom:20px; padding-bottom:10px; border-bottom:2px solid var(--accent); display:inline-block; }
+.badge-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.tech-badge { padding:5px 12px; border-radius:6px; font-size:.78rem; font-weight:700; font-family:var(--font-mono); letter-spacing:.04em; }
+.badge-be { background:rgba(0,33,93,.12); color:var(--navy); border:1px solid rgba(0,33,93,.2); }
+.badge-fe { background:rgba(255,106,26,.1); color:var(--accent); border:1px solid rgba(255,106,26,.2); }
+.badge-db { background:rgba(16,185,129,.1); color:#059669; border:1px solid rgba(16,185,129,.2); }
+.badge-ai { background:rgba(139,92,246,.1); color:#7c3aed; border:1px solid rgba(139,92,246,.2); }
+.badge-deploy { background:rgba(6,182,212,.1); color:#0891b2; border:1px solid rgba(6,182,212,.2); }
+.arch-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:16px; }
+.arch-card { background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:20px; }
+.arch-card h3 { font-size:.85rem; font-weight:700; color:var(--heading); margin-bottom:8px; font-family:var(--font-mono); }
+.arch-card ul { padding-left:16px; }
+.arch-card li { font-size:.82rem; color:var(--text-muted); line-height:1.7; }
+.rag-flow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.rag-step { background:var(--bg-alt); border:1px solid var(--line); border-radius:8px; padding:10px 16px; font-size:.82rem; font-family:var(--font-mono); color:var(--text); }
+.rag-arrow { color:var(--accent); font-weight:700; font-size:1.1rem; }
+.roadmap-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.roadmap-item { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; background:var(--bg-alt); border-radius:8px; font-size:.87rem; }
+.roadmap-item .ri-num { width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; flex-shrink:0; margin-top:1px; }
+.roadmap-item.done .ri-num { background:#059669; }
+.roadmap-item strong { color:var(--heading); }
+.roadmap-item span { color:var(--text-muted); display:block; font-size:.8rem; margin-top:2px; }
+.done-badge { font-size:.65rem; font-weight:700; padding:1px 7px; border-radius:100px; background:rgba(16,185,129,.12); color:#059669; border:1px solid rgba(16,185,129,.3); margin-left:8px; vertical-align:middle; }
+
+/* DB 구조 */
+.db-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:16px; }
+.db-card { background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+.db-card-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.db-app-tag { font-size:.65rem; font-weight:700; font-family:var(--font-mono); padding:2px 7px; border-radius:4px; }
+.tag-core    { background:rgba(0,33,93,.1);       color:var(--navy); }
+.tag-posts   { background:rgba(255,106,26,.1);    color:var(--accent); }
+.tag-archive { background:rgba(16,185,129,.1);    color:#059669; }
+.tag-chatbot { background:rgba(139,92,246,.1);    color:#7c3aed; }
+.db-card h3 { font-size:.88rem; font-weight:700; color:var(--heading); font-family:var(--font-mono); margin:0; }
+.db-card-count { margin-left:auto; font-size:.72rem; color:var(--text-muted); font-family:var(--font-mono); }
+.db-fields { list-style:none; padding:0; margin:0; }
+.db-fields li { font-size:.78rem; color:var(--text-muted); line-height:1.75; display:flex; gap:6px; }
+.db-fields li .fname { color:var(--text); font-family:var(--font-mono); }
+.db-fields li .frel { color:#7c3aed; font-size:.72rem; }
+.db-relation { margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); font-size:.75rem; color:var(--text-muted); }
+.db-relation span { color:var(--accent); font-family:var(--font-mono); }
+
+/* 탄생 도식 */
+.birth-diagram { display:flex; align-items:center; justify-content:center; gap:20px; flex-wrap:wrap; margin-top:20px; padding:32px; background:var(--bg-alt); border:1px solid var(--line); border-radius:16px; }
+.bd-node { flex:0 0 auto; width:200px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:22px 18px; border-radius:14px; border:2px solid var(--line); background:var(--bg-elev); position:relative; }
+.bd-origin { border-color:rgba(0,33,93,.3); }
+.bd-claude { border-color:rgba(212,165,116,.5); background:rgba(212,165,116,.06); }
+.bd-result { border-color:var(--accent); background:rgba(255,106,26,.04); }
+.bd-node-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; margin-bottom:4px; }
+.bd-origin .bd-node-icon { background:rgba(0,33,93,.1); color:var(--navy); }
+.bd-claude .bd-node-icon { background:rgba(212,165,116,.18); color:#b5813a; }
+.bd-result .bd-result-icon { background:rgba(255,106,26,.12); color:var(--accent); }
+.bd-node-label { font-size:.9rem; font-weight:700; color:var(--heading); line-height:1.3; }
+.bd-node-sub   { font-size:.75rem; color:var(--text-muted); }
+.bd-node-url   { font-size:.72rem; color:var(--accent); text-decoration:none; font-family:var(--font-mono); }
+.bd-node-tags  { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin-top:4px; }
+.bd-node-tags span { font-size:.68rem; padding:2px 7px; border-radius:4px; background:var(--bg-alt); border:1px solid var(--line); color:var(--text-muted); font-family:var(--font-mono); }
+.bd-result .bd-node-tags span { background:rgba(255,106,26,.08); border-color:rgba(255,106,26,.2); color:var(--accent); }
+.bd-result-badge { position:absolute; top:-10px; left:50%; transform:translateX(-50%); background:var(--accent); color:#fff; font-size:.65rem; font-weight:700; padding:2px 10px; border-radius:100px; letter-spacing:.06em; }
+.bd-plus, .bd-arrow { flex-shrink:0; color:var(--text-muted); display:flex; align-items:center; justify-content:center; }
+.bd-arrow { color:var(--accent); }
+.bd-desc { margin-top:20px; font-size:.9rem; line-height:1.8; color:var(--text); padding:18px 20px; background:var(--bg-elev); border-left:3px solid var(--accent); border-radius:0 8px 8px 0; }
+
+@media (max-width:760px) {
+  /* Django + Claude 를 한 줄에, 화살표 아래로, 결과 박스는 그 아래 전체 폭 */
+  .birth-diagram { flex-direction:row; flex-wrap:wrap; align-items:stretch; justify-content:center; gap:8px; padding:20px 14px; }
+  .bd-node { width:auto; flex:1 1 0; min-width:0; padding:16px 10px; gap:6px; }
+  .bd-origin .bd-node-tags, .bd-claude .bd-node-tags { display:none; }
+  .bd-node-icon { width:42px; height:42px; }
+  .bd-node-label { font-size:.82rem; }
+  .bd-node-url { word-break:break-all; }
+  .bd-plus { flex:0 0 auto; align-self:center; }
+  .bd-arrow { flex:0 0 100%; transform:rotate(90deg); margin:2px 0; }
+  .bd-result { flex:0 0 100%; }
+  /* RAG 흐름: 가운데 정렬 */
+  .rag-flow { justify-content:center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Colophon</div>
+      <h1>사이트 소개 <span class="accent">.</span></h1>
+      <p style="color:var(--text-muted);margin-top:8px">이 웹사이트가 어떻게 만들어졌는지 설명합니다.</p>
+    </div>
+
+    <!-- ── 탄생 배경 도식 ── -->
+    <div class="colophon-section reveal" style="--d:.06s">
+      <h2>어떻게 만들어졌나</h2>
+      <div class="birth-diagram">
+        <div class="bd-node bd-origin">
+          <div class="bd-node-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.46-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.86.09-.66.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0112 6.84c.85 0 1.71.12 2.51.34 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.02 10.02 0 0022 12.25C22 6.58 17.52 2 12 2z"/></svg>
+          </div>
+          <div class="bd-node-label">기존 Django 블로그</div>
+          <span class="bd-node-url">devprofessional.xyz (운영 종료)</span>
+          <div class="bd-node-tags">
+            <span>Django</span><span>SQLite DB</span><span>포스트/경력 데이터</span>
+          </div>
+        </div>
+        <div class="bd-plus">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+        <div class="bd-node bd-claude">
+          <div class="bd-node-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H4.71l-.08-.08v-1.047l.08-.08h6.004l.094-.104-.228-1.174-.067-.08H4.71l-.08-.08V9.27l.08-.08h6.552l.08-.067.456-1.322-.067-.12H4.71l-.08-.08V6.554l.08-.08h7.863l.08.067 1.416 3.77.094.03.094-.03 1.416-3.77.08-.067h7.863l.08.08v1.047l-.08.08h-5.835l-.067.12.456 1.321.08.068h6.552l.08.08v1.235l-.08.08h-6.004l-.067.079-.228 1.174.094.104h6.004l.08.08v1.047l-.08.08h-4.72l-.08.128.08.23 4.72 2.647.08.176-.416.96-.176.08-5.097-2.955-.134.04-1.389 3.848-.08.067h-1.39l-.08-.067-1.389-3.848-.134-.04-5.097 2.955-.176-.08-.416-.96.08-.176z"/></svg>
+          </div>
+          <div class="bd-node-label">Claude Code (Anthropic)</div>
+          <div class="bd-node-sub">AI-Augmented Development</div>
+          <div class="bd-node-tags">
+            <span>디자인 시안</span><span>코드 생성</span><span>구조 설계</span><span>리팩토링</span>
+          </div>
+        </div>
+        <div class="bd-arrow">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="M6 18h24M24 10l8 8-8 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="bd-node bd-result">
+          <div class="bd-result-badge">Now</div>
+          <div class="bd-node-icon bd-result-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <div class="bd-node-label">현재 포트폴리오+블로그</div>
+          <div class="bd-node-sub">지금 이 사이트</div>
+          <div class="bd-node-tags">
+            <span>이력서형 포트폴리오</span><span>RAG 챗봇</span><span>레이더 차트</span><span>자료실</span><span>모바일 전용 UI</span><span>Vercel 배포</span>
+          </div>
+        </div>
+      </div>
+      <div class="bd-desc">
+        기존 블로그의 <strong>데이터베이스·콘텐츠 구조</strong>를 그대로 가져오고,
+        <strong>Claude Code</strong>와 함께 디자인 시안을 직접 생성하고 코드로 구현했습니다.
+        단순 블로그에서 역량 레이더 차트 기반 소개 페이지, RAG 챗봇, 접근코드 기반 자료실,
+        웹 기반 콘텐츠 편집 UI 등이 더해졌습니다.
+        이후 <strong>Vercel + Neon(PostgreSQL) + Cloudinary</strong> 스택으로 실제 배포를 완료했으며,
+        RAG 챗봇의 자동 동기화·할루시네이션 방지, 자료별 개별 비밀번호 관리 등을 지속적으로 개선하고 있습니다.
+        이후 <strong>링크 하나로 공유하는 이력서형 포트폴리오 페이지</strong>(<code>/portfolio/</code>)와
+        <strong>모바일 전용 화면</strong>(우측 드로어 내비·몰입형 상세·챗봇 바텀시트), 그리고
+        <strong>CSRF·레이트리밋·챗봇 비용 서킷 브레이커</strong> 등 봇 트래픽·과금 방어 계층을 추가했습니다.
+      </div>
+    </div>
+
+    <!-- 목적 -->
+    <div class="colophon-section reveal" style="--d:.08s">
+      <h2>만든 목적</h2>
+      <p style="font-size:.95rem;line-height:1.8;color:var(--text)">
+        컴퓨터공학·경영학 복수전공 및 Business Analytics 트랙 이수 경험을 바탕으로,
+        개인 이력과 프로젝트를 체계적으로 보여주는 포트폴리오 사이트이자 개발·데이터·AI·마케팅 분야의 글을 기록하는 블로그입니다.
+        기술과 비즈니스를 연결하는 융합형 역량을 방문자에게 효과적으로 전달하는 것이 목표입니다.
+      </p>
+    </div>
+
+    <!-- 기술 스택 -->
+    <div class="colophon-section reveal" style="--d:.12s">
+      <h2>기술 스택</h2>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">Backend</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-be">Python 3.12</span>
+          <span class="tech-badge badge-be">Django 6.0</span>
+          <span class="tech-badge badge-be">Whitenoise 6.7</span>
+          <span class="tech-badge badge-be">dj-database-url</span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">Frontend</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-fe">HTML5</span>
+          <span class="tech-badge badge-fe">CSS3 (Custom Design)</span>
+          <span class="tech-badge badge-fe">Vanilla JS</span>
+          <span class="tech-badge badge-fe">EasyMDE</span>
+          <span class="tech-badge badge-fe">Mermaid.js</span>
+          <span class="tech-badge badge-fe">draw.io</span>
+          <span class="tech-badge badge-fe">highlight.js</span>
+          <span class="tech-badge badge-fe">Web Share API</span>
+          <span class="tech-badge badge-fe">Pretendard</span>
+          <span class="tech-badge badge-fe">Space Grotesk</span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">Database</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-db">SQLite (로컬)</span>
+          <span class="tech-badge badge-db">Neon PostgreSQL (프로덕션)</span>
+          <span class="tech-badge badge-db">psycopg2</span>
+          <span class="tech-badge badge-db">dj-database-url</span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">Storage</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-db">Cloudinary (미디어 파일)</span>
+          <span class="tech-badge badge-db">django-cloudinary-storage</span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">AI / RAG</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-ai">OpenAI GPT-4o-mini</span>
+          <span class="tech-badge badge-ai">Keyword-based RAG</span>
+          <span class="tech-badge badge-ai">ChatDocument 자동 동기화</span>
+          <span class="tech-badge badge-ai">Django Signal</span>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="kicker" style="margin-bottom:6px">보안 · 봇 방어</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-fe">django-ratelimit</span>
+          <span class="tech-badge badge-fe">CSRF · Origin 검증</span>
+          <span class="tech-badge badge-fe">허니팟</span>
+          <span class="tech-badge badge-fe">챗봇 비용 서킷 브레이커</span>
+          <span class="tech-badge badge-fe">HSTS · Secure 쿠키</span>
+        </div>
+      </div>
+      <div>
+        <div class="kicker" style="margin-bottom:6px">배포</div>
+        <div class="badge-list">
+          <span class="tech-badge badge-deploy">Vercel</span>
+          <span class="tech-badge badge-deploy">GitHub (자동 배포)</span>
+          <span class="tech-badge badge-deploy">Whitenoise (정적파일)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Django 앱 구조 -->
+    <div class="colophon-section reveal" style="--d:.18s">
+      <h2>Django 앱 구조</h2>
+      <div class="arch-grid">
+        <div class="arch-card">
+          <h3>core/</h3>
+          <ul>
+            <li>홈(Home) · 소개(About)</li>
+            <li>사이트 소개 · 연락처</li>
+            <li>로그인/로그아웃 (브루트포스 방어)</li>
+            <li>관리자 대시보드</li>
+            <li>프로필 · 역량 · 경력 편집</li>
+            <li>Profile · Skill · Experience</li>
+            <li>MarqueeKeyword · SiteSetting</li>
+            <li>ContactMessage (허니팟·rate limit)</li>
+          </ul>
+        </div>
+        <div class="arch-card">
+          <h3>posts/</h3>
+          <ul>
+            <li>포스트 목록 · 상세</li>
+            <li>글쓰기 · 수정 · 삭제</li>
+            <li>카테고리 · 태그 필터</li>
+            <li>EasyMDE 에디터</li>
+            <li>Mermaid · draw.io 다이어그램</li>
+            <li>이미지 직접 업로드 (Cloudinary)</li>
+            <li>Post · Category · Tag · PostAttachment</li>
+          </ul>
+        </div>
+        <div class="arch-card">
+          <h3>archive/</h3>
+          <ul>
+            <li>자료실 목록</li>
+            <li>자료별 비밀번호 서버 검증</li>
+            <li>PDF 스트리밍 뷰어 (iframe)</li>
+            <li>파일 URL 비노출</li>
+            <li>다운로드 권한 제어</li>
+            <li>관리자 인라인 수정 UI</li>
+            <li>Document 모델</li>
+          </ul>
+        </div>
+        <div class="arch-card">
+          <h3>chatbot/</h3>
+          <ul>
+            <li>플로팅 챗봇 UI · 모바일 바텀시트</li>
+            <li>RAG API (키워드 검색·동의어 확장)</li>
+            <li>OpenAI GPT-4o-mini 연동</li>
+            <li>세션 기반 대화 유지</li>
+            <li>포스트·프로필 저장 시 자동 동기화</li>
+            <li>비용 방어 (rate limit·일일 상한)</li>
+            <li>ChatDocument · ChatSession · ChatLog</li>
+          </ul>
+        </div>
+        <div class="arch-card">
+          <h3>portfolio/</h3>
+          <ul>
+            <li>이력서형 포트폴리오 (<code>/portfolio/</code>)</li>
+            <li>링크 공유용 독립 풀페이지</li>
+            <li>프로젝트별 상세 (리치 에디터)</li>
+            <li>섹션 순서변경·표시토글·커스텀 섹션</li>
+            <li>공개/비공개 토글</li>
+            <li>PortfolioSettings · Section · Project</li>
+            <li>Education · SkillBar/Tag · Award 등</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- DB 구조 -->
+    <div class="colophon-section reveal" style="--d:.22s">
+      <h2>DB 구조</h2>
+      <div class="db-grid">
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-core">core</span>
+            <h3>Profile</h3>
+            <span class="db-card-count">1건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">name</span> 이름·name_en</li>
+            <li><span class="fname">role</span> 직함 · tagline</li>
+            <li><span class="fname">summary</span> 한 줄 소개</li>
+            <li><span class="fname">bio</span> 소개 페이지 본문</li>
+            <li><span class="fname">email · location</span></li>
+            <li><span class="fname">github_url · linkedin_url</span></li>
+            <li><span class="fname">portrait</span> 프로필 사진</li>
+            <li><span class="fname">status_*</span> Open to work 뱃지</li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-core">core</span>
+            <h3>Skill</h3>
+            <span class="db-card-count">6건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">key</span> data·ai·dev 등</li>
+            <li><span class="fname">label · label_en</span></li>
+            <li><span class="fname">value</span> 0~100 수치</li>
+            <li><span class="fname">note</span> 세부 기술명</li>
+            <li><span class="fname">order</span> 표시 순서</li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-core">core</span>
+            <h3>Experience</h3>
+            <span class="db-card-count">약 7건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">exp_type</span> 학력·경력·수상 등</li>
+            <li><span class="fname">year</span> 연도 (예: 2022-2024)</li>
+            <li><span class="fname">title · description</span></li>
+            <li><span class="fname">order · is_active</span></li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-core">core</span>
+            <h3>MarqueeKeyword</h3>
+            <span class="db-card-count">8건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">text</span> 키워드 텍스트</li>
+            <li><span class="fname">is_highlight</span> 주황색 강조</li>
+            <li><span class="fname">order</span> 표시 순서</li>
+            <li><span class="fname">is_active</span> 노출 여부</li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-posts">posts</span>
+            <h3>Post</h3>
+            <span class="db-card-count">약 16건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">title · slug · excerpt</span></li>
+            <li><span class="fname">content</span> Markdown 본문</li>
+            <li><span class="fname">kind</span> 포트폴리오·블로그</li>
+            <li><span class="fname">category</span> <span class="frel">FK → Category</span></li>
+            <li><span class="fname">tags</span> <span class="frel">M2M → Tag</span></li>
+            <li><span class="fname">thumbnail · grad</span></li>
+            <li><span class="fname">featured · is_published</span></li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-posts">posts</span>
+            <h3>Category · Tag</h3>
+            <span class="db-card-count">8 · 약 30건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">Category</span> key·label·order</li>
+            <li><span class="fname">Tag</span> name</li>
+          </ul>
+          <div class="db-relation">Post <span>→ FK</span> Category<br>Post <span>↔ M2M</span> Tag</div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-archive">archive</span>
+            <h3>Document</h3>
+            <span class="db-card-count">6건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">title · description</span></li>
+            <li><span class="fname">doc_type</span> 이력서·자격증 등</li>
+            <li><span class="fname">file</span> Cloudinary 저장</li>
+            <li><span class="fname">access_password</span> 해시 비밀번호</li>
+            <li><span class="fname">allow_download</span> 다운로드 허용</li>
+            <li><span class="fname">is_active · order</span></li>
+          </ul>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-chatbot">chatbot</span>
+            <h3>ChatDocument</h3>
+            <span class="db-card-count">약 17건</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">title · content</span> RAG 소스</li>
+            <li><span class="fname">category · source_ref</span></li>
+          </ul>
+          <div class="db-relation">포스트 저장 시 Signal로 자동 갱신<br>키워드 검색 → top-5 컨텍스트 주입</div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-header">
+            <span class="db-app-tag tag-chatbot">chatbot</span>
+            <h3>ChatSession · ChatLog</h3>
+            <span class="db-card-count">누적</span>
+          </div>
+          <ul class="db-fields">
+            <li><span class="fname">ChatSession</span> session_key</li>
+            <li><span class="fname">ChatLog</span> question · answer</li>
+            <li><span class="fname">sources</span> 참조 문서 목록</li>
+          </ul>
+          <div class="db-relation">ChatLog <span>→ FK</span> ChatSession</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RAG 구조 -->
+    <div class="colophon-section reveal" style="--d:.26s">
+      <h2>RAG 챗봇 구조</h2>
+      <div class="rag-flow">
+        <div class="rag-step">사용자 질문</div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">키워드 검색<br/><span style="font-size:.72rem;color:var(--text-muted)">ChatDocument DB · 동의어 확장</span></div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">컨텍스트 주입<br/><span style="font-size:.72rem;color:var(--text-muted)">top-5 문서 + 프로필</span></div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">GPT-4o-mini<br/><span style="font-size:.72rem;color:var(--text-muted)">OpenAI API</span></div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">답변 + 로그 저장</div>
+      </div>
+      <p style="font-size:.83rem;color:var(--text-muted);margin-top:12px">
+        본문의 도식·HTML 태그는 저장 시 정제해 순수 텍스트만 인덱싱합니다.
+        컨텍스트에 없는 정보는 답하지 않도록 시스템 프롬프트로 강제해 할루시네이션을 최소화하며,
+        향후 임베딩(text-embedding-3-small) + 벡터 유사도 검색으로 고도화 예정입니다.
+      </p>
+    </div>
+
+    <!-- 향후 개선 계획 -->
+    <div class="colophon-section reveal" style="--d:.32s">
+      <h2>개선 이력 · 계획</h2>
+      <div class="roadmap-list">
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>Vercel 배포 구조 재편 <span class="done-badge">완료</span></strong><span>Django 프로젝트를 레포 루트로 이동, vercel.json · .gitignore · .env.example 정비</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>정적파일 서빙 (Whitenoise) <span class="done-badge">완료</span></strong><span>Whitenoise 미들웨어 적용, CompressedManifestStaticFilesStorage 설정</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>PostgreSQL 전환 준비 <span class="done-badge">완료</span></strong><span>dj-database-url · psycopg2 추가, DATABASE_URL 환경변수 기반 자동 전환 (로컬은 SQLite 유지)</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>포스트 excerpt 데이터 정비 <span class="done-badge">완료</span></strong><span>구 블로그 마이그레이션 시 잘린 excerpt 5건 수정, 탭 리스트 마크다운 오류 수정</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>홈 마퀴 키워드 DB 관리 <span class="done-badge">완료</span></strong><span>MarqueeKeyword 모델 추가, 어드민에서 키워드 추가·순서·강조 색상 설정 가능</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>Vercel 프로덕션 배포 <span class="done-badge">완료</span></strong><span>Neon PostgreSQL + Cloudinary + Vercel 스택으로 실제 배포 완료, 기존 데이터 전체 마이그레이션</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>미디어 파일 외부 스토리지 <span class="done-badge">완료</span></strong><span>Cloudinary 연동 완료, 업로드 파일 자동 저장·서빙</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>자료별 개별 비밀번호 관리 <span class="done-badge">완료</span></strong><span>Document별 access_password 해시 저장, 관리자 인라인 수정 모달 추가</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>RAG 자동 동기화 · 할루시네이션 방지 <span class="done-badge">완료</span></strong><span>Django Signal로 포스트·프로필 변경 시 ChatDocument 자동 갱신, 시스템 프롬프트 강화</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>Featured Projects 섹션 · AI 교육 프로젝트 포스트 <span class="done-badge">완료</span></strong><span>Overview 하단에 주요 프로젝트 3종 카드 그리드 추가, 청약 대시보드·Gmail 자동화·AI 영상 제작 포트폴리오 포스트 게시 (SVG 아키텍처 도식 포함, MP4 영상 임베드)</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>에디터 다이어그램 작성 도구 <span class="done-badge">완료</span></strong><span>본문에 Mermaid 플로우차트·draw.io 드로잉을 삽입하는 빌더, 코드블록 문법 강조(highlight.js) 추가</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>모바일 전용 화면 개편 <span class="done-badge">완료</span></strong><span>반응형 단일 URL로 모바일 폭에서 전용 컴포넌트 전환 — 우측 드로어 내비, 몰입형 상세(Web Share), 챗봇 팝업 바텀시트, 다크모드 기본</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>이력서형 포트폴리오 페이지 <span class="done-badge">완료</span></strong><span>링크 하나로 공유하는 독립 포트폴리오 페이지(<code>/portfolio/</code>) 신설, 프로젝트별 상세·섹션 구성(순서변경·커스텀 섹션)·공개 토글 (portfolio 앱)</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>보안 · 봇 트래픽 방어 <span class="done-badge">완료</span></strong><span>챗봇/폼 CSRF·Origin 검증·허니팟·IP 레이트리밋, 로그인 브루트포스 방어, 챗봇 OpenAI 비용 서킷 브레이커(일일 호출 상한), HTTPS 하드닝</span></div>
+        </div>
+        <div class="roadmap-item done">
+          <div class="ri-num">✓</div>
+          <div><strong>에디터 대용량 이미지 업로드 · RAG 검색 개선 <span class="done-badge">완료</span></strong><span>브라우저→Cloudinary 직접 업로드(최대 10MB), 챗봇 검색 동의어 확장·프로필 상시 포함·본문 정제로 연락처·프로젝트 응답 품질 향상</span></div>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-num">1</div>
+          <div><strong>벡터 임베딩 RAG</strong><span>text-embedding-3-small + pgvector 기반 유사도 검색으로 챗봇 검색 품질 향상</span></div>
+        </div>
+        <div class="roadmap-item">
+          <div class="ri-num">2</div>
+          <div><strong>방문자 통계</strong><span>페이지별 조회수, 챗봇 질문 트렌드 대시보드</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>(function(){try{var t=localStorage.getItem('site-theme');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
+  <title>{% if profile %}{{ profile.name }}{% else %}류호윤{% endif %} · PORTFOLIO {{ s.year_label }}</title>
+  <meta name="description" content="{{ s.intro|truncatechars:120 }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml" />
+  <link rel="stylesheet" href="{% static 'css/portfolio.css' %}?v=4" />
+</head>
+<body class="pf">
+
+  <!-- ── 모바일 상단 앱바 ── -->
+  <header class="pf-topbar">
+    <a href="#hero" class="pf-brand">류호윤 <span>HOYUN RYU</span></a>
+    <div class="pf-topbar-actions">
+      <button class="pf-theme-btn" id="pfThemeBtnM" type="button" aria-label="테마 전환">
+        <span class="pf-theme-ico"></span>
+      </button>
+      <button class="pf-burger" id="pfBurger" type="button" aria-label="메뉴 열기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── 좌측 고정 사이드바 (모바일에선 우측 드로어) ── -->
+  <aside class="pf-side" id="pfSide">
+    <div class="pf-side-inner">
+      <a href="#hero" class="pf-brand pf-brand-side">류호윤 <span>HOYUN RYU</span></a>
+
+      <nav class="pf-nav" id="pfNav">
+        {% for sec in sections %}
+        <a href="#{{ sec.anchor }}" class="pf-nav-item" data-target="{{ sec.anchor }}">
+          <span class="pf-nav-num">{{ sec.num }}</span><span class="pf-nav-ko">{{ sec.title }}</span>
+        </a>
+        {% endfor %}
+      </nav>
+
+      <div class="pf-side-foot">
+        <div class="pf-links">
+          {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" rel="noopener" class="pf-pill">GitHub</a>{% endif %}
+          <a href="{{ s.blog_url|default:'/' }}" class="pf-pill">Blog</a>
+        </div>
+        <button class="pf-theme-btn" id="pfThemeBtn" type="button" aria-label="테마 전환">
+          <span class="pf-theme-ico"></span>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div class="pf-scrim" id="pfScrim"></div>
+
+  <!-- ── 우측 도트 페이지네이션 ── -->
+  <div class="pf-dots" id="pfDots">
+    {% for sec in sections %}
+    <button class="pf-dot" data-target="{{ sec.anchor }}" aria-label="{{ sec.title }}"></button>
+    {% endfor %}
+  </div>
+
+  {% if is_admin %}
+  <a href="{% url 'portfolio:edit' %}" class="pf-edit-fab">✎ 편집</a>
+  {% endif %}
+
+  <!-- ── 본문 ── -->
+  <main class="pf-main">
+
+    <!-- HERO -->
+    <section class="pf-hero" id="hero">
+      <div class="pf-hero-grid">
+        <div class="pf-portrait">
+          {% if profile.portrait %}
+            <img src="{{ profile.portrait.url }}" alt="{{ profile.name }}" />
+          {% else %}
+            <img src="{% static 'img/portrait.jpg' %}" alt="Profile" />
+          {% endif %}
+        </div>
+
+        <div class="pf-hero-copy">
+          <div class="pf-kicker">PORTFOLIO — {{ s.year_label }}</div>
+          <h1 class="pf-name">{% if profile %}{{ profile.name }}{% else %}류호윤{% endif %}</h1>
+          <div class="pf-name-en">{% if profile.name_en %}{{ profile.name_en }}{% else %}HOYUN RYU{% endif %}</div>
+
+          {% if s.headline_typing %}
+          <div class="pf-typing"><span id="pfType" data-text="{{ s.headline_typing }}"></span><span class="pf-caret">|</span></div>
+          {% endif %}
+
+          {% if s.intro %}<p class="pf-intro">{{ s.intro|linebreaksbr }}</p>{% endif %}
+
+          {% if s.hero_tag_list %}
+          <div class="pf-hero-tags">
+            {% for t in s.hero_tag_list %}<span class="pf-chip">{{ t }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <a href="#{{ sections.0.anchor }}" class="pf-scroll">SCROLL <span class="pf-scroll-line"></span></a>
+    </section>
+
+    {% for sec in sections %}
+      {% if sec.kind == "education" %}
+      <!-- 학력 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-timeline">
+          {% for e in education %}
+          <div class="pf-tl-row">
+            <div class="pf-tl-period">{{ e.period }}</div>
+            <div class="pf-tl-body">
+              <span class="pf-tl-dot"></span>
+              <h3>{{ e.org }}{% if e.degree %} <small>{{ e.degree }}</small>{% endif %}</h3>
+              {% if e.detail %}<p>{{ e.detail }}</p>{% endif %}
+              {% if e.badge %}<span class="pf-badge">{{ e.badge }}</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% elif sec.kind == "skills" %}
+      <!-- 스킬 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-skills">
+          <div class="pf-skill-col">
+            {% for group, items in skill_bars %}
+            <div class="pf-skill-group">
+              <div class="pf-skill-glabel">{{ group }}</div>
+              {% for b in items %}
+              <div class="pf-bar-row">
+                <div class="pf-bar-name">{{ b.name }}</div>
+                <div class="pf-bar"><span style="width:{{ b.value }}%"></span></div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="pf-skill-col">
+            {% for group, items in skill_tags %}
+            <div class="pf-skill-group">
+              <div class="pf-skill-glabel">{{ group }}</div>
+              <div class="pf-tagwrap">
+                {% for t in items %}<span class="pf-tag">{{ t.name }}</span>{% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      {% elif sec.kind == "awards" %}
+      <!-- 수상 · 자격증 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-awards">
+          {% for a in awards %}
+          <div class="pf-award">
+            <span class="pf-award-ico">{{ a.icon }}</span>
+            <div class="pf-award-body">
+              <h3>{{ a.title }}</h3>
+              {% if a.subtitle %}<p>{{ a.subtitle }}</p>{% endif %}
+            </div>
+            {% if a.date %}<span class="pf-award-date">{{ a.date }}</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% elif sec.kind == "activities" %}
+      <!-- 활동 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-timeline">
+          {% for a in activities %}
+          <div class="pf-tl-row">
+            <div class="pf-tl-period">{{ a.period }}</div>
+            <div class="pf-tl-body">
+              <span class="pf-tl-dot"></span>
+              <h3>{{ a.title }}</h3>
+              {% if a.detail %}<p>{{ a.detail }}</p>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% elif sec.kind == "projects" %}
+      <!-- 프로젝트 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-projects">
+          {% for p in projects %}
+          {% if p.has_detail %}
+          <a href="{{ p.get_absolute_url }}" class="pf-proj pf-proj-link">
+            {% if p.context %}<div class="pf-proj-ctx">{{ p.context }}</div>{% endif %}
+            <h3>{{ p.title }}</h3>
+            {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+            {% if p.tag_list %}
+            <div class="pf-proj-tags">
+              {% for t in p.tag_list %}<span class="pf-tag">{{ t }}</span>{% endfor %}
+            </div>
+            {% endif %}
+            <span class="pf-proj-more">자세히 보기 →</span>
+          </a>
+          {% else %}
+          <div class="pf-proj">
+            {% if p.context %}<div class="pf-proj-ctx">{{ p.context }}</div>{% endif %}
+            <h3>{{ p.title }}</h3>
+            {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+            {% if p.tag_list %}
+            <div class="pf-proj-tags">
+              {% for t in p.tag_list %}<span class="pf-tag">{{ t }}</span>{% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+
+      {% elif sec.kind == "languages" %}
+      <!-- 어학 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-langs">
+          {% for l in languages %}
+          <div class="pf-lang">
+            <div class="pf-lang-name">{{ l.name }}</div>
+            <div class="pf-lang-score">{{ l.score }}</div>
+            {% if l.date %}<div class="pf-lang-date">{{ l.date }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% elif sec.kind == "custom" %}
+      <!-- 커스텀 섹션 -->
+      <section class="pf-section" id="{{ sec.anchor }}">
+        <div class="pf-sec-head">
+          <div class="pf-sec-title"><span class="pf-sec-num">{{ sec.num }}</span> {{ sec.title }}</div>
+          <div class="pf-sec-en">{{ sec.title_en }}</div>
+        </div>
+        <div class="pf-article pf-custom">{{ sec.body_html|safe }}</div>
+      </section>
+
+      {% elif sec.kind == "contact" %}
+      <!-- 연락처 -->
+      <section class="pf-section pf-contact" id="{{ sec.anchor }}">
+        <div class="pf-sec-kicker">{{ sec.num }} — {{ sec.title_en|default:"CONTACT" }}</div>
+        <h2 class="pf-contact-h">{{ s.contact_headline|default:"함께 이야기해요" }}</h2>
+        {% if s.contact_sub %}<p class="pf-contact-sub">{{ s.contact_sub }}</p>{% endif %}
+
+        <div class="pf-contact-rows">
+          {% if profile.email %}<div class="pf-crow"><span>Email</span><a href="mailto:{{ profile.email }}">{{ profile.email }}</a></div>{% endif %}
+          {% if s.born %}<div class="pf-crow"><span>Born</span><b>{{ s.born }}</b></div>{% endif %}
+          {% if profile.location %}<div class="pf-crow"><span>Location</span><b>{{ profile.location }}</b></div>{% endif %}
+        </div>
+
+        <div class="pf-contact-links">
+          {% if profile.github_url %}<a href="{{ profile.github_url }}" target="_blank" rel="noopener" class="pf-cbtn">GitHub ↗</a>{% endif %}
+          <a href="{{ s.blog_url|default:'/' }}" class="pf-cbtn">Blog ↗</a>
+        </div>
+
+        <div class="pf-copy">© {{ s.year_label }} RYU HOYUN — PORTFOLIO</div>
+      </section>
+      {% endif %}
+    {% endfor %}
+
+  </main>
+
+  <script src="{% static 'js/portfolio.js' %}?v=1"></script>
+
+  {% if has_mermaid %}
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    function themeVars(){
+      var cs=getComputedStyle(document.documentElement);
+      var g=function(n,fb){return (cs.getPropertyValue(n)||"").trim()||fb;};
+      return { background:"transparent", primaryColor:g("--pf-card","#fff"),
+        primaryBorderColor:g("--pf-heading","#00215d"), primaryTextColor:g("--pf-text","#1a1a1a"),
+        tertiaryColor:g("--pf-bg2","#f4f6fb"), lineColor:g("--pf-accent","#5b8cff"),
+        fontFamily:g("--font-body","inherit"), fontSize:"15px" };
+    }
+    document.querySelectorAll(".pf-custom code.language-mermaid").forEach(function(code){
+      var pre=code.closest("pre"); if(!pre) return;
+      var div=document.createElement("div"); div.className="mermaid"; div.textContent=code.textContent;
+      pre.replaceWith(div);
+    });
+    mermaid.initialize({ startOnLoad:false, securityLevel:"loose", theme:"base", themeVariables:themeVars(), flowchart:{ htmlLabels:true, curve:"basis", padding:12 } });
+    var nodes=document.querySelectorAll(".pf-custom .mermaid");
+    if(nodes.length) mermaid.run({ nodes: Array.from(nodes) });
+  </script>
+  {% endif %}
+</body>
+</html>

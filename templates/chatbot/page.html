@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}챗봇에게 물어보기{% endblock %}
+
+{% block content %}
+<div id="chatbot-page" class="chatbot-page">
+  <div class="cbp-topbar">
+    <button type="button" class="cbp-back" id="cbpBack" aria-label="뒤로가기">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="cbp-title-wrap">
+      <div class="chat-avatar">HR</div>
+      <div>
+        <div class="chat-title">류호윤에게 물어보기</div>
+        <div class="chat-sub">RAG · 포트폴리오 기반 답변</div>
+      </div>
+    </div>
+    <button type="button" class="chat-icon-btn" id="chatClear" title="대화 초기화" aria-label="초기화">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <input type="text" id="chatHp" name="website" class="hp-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <div class="chat-input-row">
+    <input id="chatInput" type="text" placeholder="무엇이든 물어보세요…" autocomplete="off" maxlength="300" />
+    <button id="chatSend" aria-label="전송">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12l16-8-6 16-3-7-7-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{# 이 페이지에서는 플로팅 위젯을 띄우지 않음 #}
+{% block chatbot %}{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById("cbpBack").addEventListener("click", function () {
+    if (window.history.length > 1) window.history.back();
+    else window.location.href = "/";
+  });
+</script>
+{% endblock %}

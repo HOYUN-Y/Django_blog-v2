@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if post %}수정: {{ post.title }}{% else %}새 글 작성{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.write-wrap { max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+.write-grid { display:grid; grid-template-columns:1fr 280px; gap:28px; align-items:start; }
+/* min-width:0 — 긴 줄(공백 없는 텍스트·SVG 등)이 1fr 칸을 늘려 오른쪽
+   설정 사이드바를 밀어내던 문제 방지. CodeMirror가 고정 폭 안에서 줄바꿈. */
+.write-main { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.write-side { display:flex; flex-direction:column; gap:16px; position:sticky; top:80px; }
+.field-group { display:flex; flex-direction:column; gap:6px; }
+.field-group label { font-size:.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+.field-group input, .field-group textarea, .field-group select {
+  width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:6px;
+  background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:.93rem;
+  outline:none; transition:border-color .2s;
+}
+.field-group input:focus, .field-group textarea:focus, .field-group select:focus { border-color:var(--accent); }
+.side-card { background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:20px; }
+.side-card h3 { font-size:.85rem; font-weight:700; color:var(--heading); margin-bottom:14px; text-transform:uppercase; letter-spacing:.06em; }
+.check-row { display:flex; align-items:center; gap:8px; font-size:.9rem; color:var(--text); margin-bottom:8px; cursor:pointer; }
+.check-row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
+.grad-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:6px; }
+.grad-opt { height:32px; border-radius:5px; cursor:pointer; border:2.5px solid transparent; transition:border-color .15s; }
+.grad-opt.selected { border-color:var(--accent); }
+.write-actions { display:flex; gap:12px; margin-top:8px; }
+@media (max-width:768px) { .write-grid { grid-template-columns:1fr; } .write-side { position:static; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="write-wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">{% if post %}Edit{% else %}Write{% endif %}</div>
+      <h1>{% if post %}글 수정 <span class="accent">.</span>{% else %}새 글 작성 <span class="accent">.</span>{% endif %}</h1>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="writeForm">
+      {% csrf_token %}
+      <div class="write-grid reveal" style="--d:.1s">
+
+        <!-- 왼쪽: 본문 영역 -->
+        <div class="write-main">
+
+          <div class="field-group">
+            <label for="title">제목 *</label>
+            <input id="title" name="title" type="text" placeholder="제목을 입력하세요"
+                   value="{{ post.title|default:'' }}" required />
+          </div>
+
+          <div class="field-group">
+            <label for="title_en">영문 제목 (slug 생성용)</label>
+            <input id="title_en" name="title_en" type="text" placeholder="English title for URL"
+                   value="{{ post.title_en|default:'' }}" />
+          </div>
+
+          <div class="field-group">
+            <label for="excerpt">요약</label>
+            <textarea id="excerpt" name="excerpt" rows="2"
+                      placeholder="카드에 표시될 한 줄 요약">{{ post.excerpt|default:'' }}</textarea>
+          </div>
+
+          <!-- Markdown 에디터 -->
+          <div class="field-group">
+            <label>본문 (Markdown)</label>
+            <textarea id="content" name="content">{{ post.content|default:'' }}</textarea>
+          </div>
+
+        </div>
+
+        <!-- 오른쪽: 메타 설정 -->
+        <div class="write-side">
+
+          <!-- 발행 설정 -->
+          <div class="side-card">
+            <h3>발행</h3>
+            <label class="check-row">
+              <input type="checkbox" name="is_published" {% if not post or post.is_published %}checked{% endif %} />
+              공개 발행
+            </label>
+            <label class="check-row">
+              <input type="checkbox" name="featured" {% if post and post.featured %}checked{% endif %} />
+              추천 글 (featured)
+            </label>
+            <div class="write-actions">
+              <button type="submit" class="btn btn-primary" style="flex:1">
+                {% if post %}저장{% else %}발행{% endif %}
+              </button>
+              <a href="{% url 'posts:list' %}" class="btn btn-ghost">취소</a>
+            </div>
+          </div>
+
+          <!-- 분류 -->
+          <div class="side-card">
+            <h3>분류</h3>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>유형</label>
+              <select name="kind">
+                <option value="post" {% if not post or post.kind == 'post' %}selected{% endif %}>블로그</option>
+                <option value="work" {% if post and post.kind == 'work' %}selected{% endif %}>포트폴리오</option>
+              </select>
+            </div>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>카테고리</label>
+              <select name="category">
+                <option value="">-- 선택 --</option>
+                {% for cat in categories %}
+                <option value="{{ cat.key }}"
+                  {% if post and post.category and post.category.key == cat.key %}selected{% endif %}>
+                  {{ cat.label }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>태그 (쉼표 구분)</label>
+              <input type="text" name="tags" placeholder="Python, Django, RAG"
+                     value="{{ current_tags|default:'' }}" />
+            </div>
+            <div class="field-group">
+              <label>읽는 시간</label>
+              <input type="text" name="read_time" placeholder="8 min / 프로젝트"
+                     value="{{ post.read_time|default:'' }}" />
+            </div>
+          </div>
+
+          <!-- 카드 색상 -->
+          <div class="side-card">
+            <h3>카드 색상</h3>
+            <div class="grad-grid" id="gradGrid">
+              {% for g in "abcde" %}
+              <div class="grad-opt pg-{{ g }} {% if post and post.grad == 'pg-'|add:g %}selected{% elif not post and g == 'a' %}selected{% endif %}"
+                   data-val="pg-{{ g }}" title="그라디언트 {{ g|upper }}"></div>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="grad" id="gradInput" value="{{ post.grad|default:'pg-a' }}" />
+          </div>
+
+          <!-- 링크 -->
+          <div class="side-card">
+            <h3>링크</h3>
+            <div class="field-group" style="margin-bottom:10px">
+              <label>GitHub URL</label>
+              <input type="url" name="github_url" placeholder="https://github.com/..."
+                     value="{{ post.github_url|default:'' }}" />
+            </div>
+            <div class="field-group">
+              <label>참고 링크</label>
+              <input type="url" name="reference_url" placeholder="https://..."
+                     value="{{ post.reference_url|default:'' }}" />
+            </div>
+          </div>
+
+          <!-- 썸네일 -->
+          <div class="side-card">
+            <h3>썸네일</h3>
+            {% if post and post.thumbnail %}
+            <img src="{{ post.thumbnail.url }}" style="width:100%;border-radius:6px;margin-bottom:10px" alt="현재 썸네일" />
+            {% endif %}
+            <input type="file" name="thumbnail" accept="image/*"
+                   style="font-size:.85rem;color:var(--text-muted)" />
+          </div>
+
+        </div>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% url 'posts:upload_image' as upload_url %}
+{% with slugpart=post.slug|default:'new' %}
+{% include "_md_editor.html" with textarea_id="content" upload_url=upload_url autosave_id="post-draft-"|add:slugpart %}
+{% endwith %}
+
+<script>
+/* 그라디언트 선택 (포스트 전용) */
+document.querySelectorAll(".grad-opt").forEach(function(el) {
+  el.addEventListener("click", function() {
+    document.querySelectorAll(".grad-opt").forEach(e => e.classList.remove("selected"));
+    el.classList.add("selected");
+    document.getElementById("gradInput").value = el.dataset.val;
+  });
+});
+</script>
+{% endblock %}

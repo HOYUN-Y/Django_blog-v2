@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if project %}프로젝트 수정: {{ project.title }}{% else %}새 프로젝트{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.write-wrap { max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+.write-grid { display:grid; grid-template-columns:1fr 280px; gap:28px; align-items:start; }
+.write-main { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.write-side { display:flex; flex-direction:column; gap:16px; position:sticky; top:80px; }
+.field-group { display:flex; flex-direction:column; gap:6px; }
+.field-group label { font-size:.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+.field-group input, .field-group textarea, .field-group select {
+  width:100%; padding:10px 13px; border:1.5px solid var(--line); border-radius:6px;
+  background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:.93rem;
+  outline:none; transition:border-color .2s;
+}
+.field-group input:focus, .field-group textarea:focus { border-color:var(--accent); }
+.side-card { background:var(--bg-alt); border:1px solid var(--line); border-radius:10px; padding:20px; }
+.side-card h3 { font-size:.85rem; font-weight:700; color:var(--heading); margin-bottom:14px; text-transform:uppercase; letter-spacing:.06em; }
+.check-row { display:flex; align-items:center; gap:8px; font-size:.9rem; color:var(--text); margin-bottom:8px; cursor:pointer; }
+.check-row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
+.write-actions { display:flex; gap:12px; margin-top:8px; }
+@media (max-width:768px) { .write-grid { grid-template-columns:1fr; } .write-side { position:static; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="write-wrap">
+
+    <div class="page-header">
+      <div class="kicker">{% if project %}Edit{% else %}New{% endif %} · Portfolio Project</div>
+      <h1>{% if project %}프로젝트 수정{% else %}새 프로젝트{% endif %} <span class="accent">.</span></h1>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="projForm">
+      {% csrf_token %}
+      <div class="write-grid">
+
+        <div class="write-main">
+          <div class="field-group">
+            <label for="title">제목 *</label>
+            <input id="title" name="title" type="text" value="{{ project.title|default:'' }}" required />
+          </div>
+          <div class="field-group">
+            <label for="subtitle">부제 (상세 상단 한 줄)</label>
+            <input id="subtitle" name="subtitle" type="text" value="{{ project.subtitle|default:'' }}" />
+          </div>
+          <div class="field-group">
+            <label for="description">요약 (카드·상세 상단)</label>
+            <textarea id="description" name="description" rows="2">{{ project.description|default:'' }}</textarea>
+          </div>
+          <div class="field-group">
+            <label>본문 (Markdown · 다이어그램·코드·표 지원)</label>
+            <textarea id="content" name="body">{{ project.body|default:'' }}</textarea>
+          </div>
+        </div>
+
+        <div class="write-side">
+          <div class="side-card">
+            <h3>발행</h3>
+            <label class="check-row">
+              <input type="checkbox" name="is_active" {% if not project or project.is_active %}checked{% endif %} />
+              공개 표시
+            </label>
+            <div class="write-actions">
+              <button type="submit" class="btn btn-primary" style="flex:1">저장</button>
+              <a href="{% url 'portfolio:edit' %}" class="btn btn-ghost">취소</a>
+            </div>
+            {% if project %}
+            <a href="{% url 'portfolio:project_detail' project.slug %}" target="_blank" class="btn btn-ghost" style="width:100%;margin-top:8px;text-align:center">상세 미리보기</a>
+            {% endif %}
+          </div>
+
+          <div class="side-card">
+            <h3>메타</h3>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>컨텍스트 (예: 캡스톤 · A)</label>
+              <input type="text" name="context" value="{{ project.context|default:'' }}" />
+            </div>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>역할</label>
+              <input type="text" name="role" value="{{ project.role|default:'' }}" placeholder="1인 개발" />
+            </div>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>기간</label>
+              <input type="text" name="period" value="{{ project.period|default:'' }}" placeholder="2023.03 — 2023.06" />
+            </div>
+            <div class="field-group" style="margin-bottom:12px">
+              <label>태그 (쉼표 구분)</label>
+              <input type="text" name="tags" value="{{ project.tags|default:'' }}" placeholder="Python, LightGBM" />
+            </div>
+            <div class="field-group">
+              <label>순서 (낮을수록 위)</label>
+              <input type="number" name="order" value="{{ project.order|default:0 }}" min="0" />
+            </div>
+          </div>
+
+          <div class="side-card">
+            <h3>링크</h3>
+            <div class="field-group" style="margin-bottom:10px">
+              <label>GitHub URL</label>
+              <input type="url" name="github_url" value="{{ project.github_url|default:'' }}" placeholder="https://github.com/..." />
+            </div>
+            <div class="field-group">
+              <label>데모/참고 링크</label>
+              <input type="url" name="demo_url" value="{{ project.demo_url|default:'' }}" placeholder="https://..." />
+            </div>
+          </div>
+
+          <div class="side-card">
+            <h3>커버 이미지</h3>
+            {% if project and project.cover %}
+            <img src="{{ project.cover.url }}" style="width:100%;border-radius:6px;margin-bottom:10px" alt="현재 커버" />
+            {% endif %}
+            <input type="file" name="cover" accept="image/*" style="font-size:.85rem;color:var(--text-muted)" />
+          </div>
+        </div>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% url 'posts:upload_image' as upload_url %}
+{% with slugpart=project.slug|default:'new' %}
+{% include "_md_editor.html" with textarea_id="content" upload_url=upload_url autosave_id="pfproj-draft-"|add:slugpart %}
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,7 @@
+<form method="post" style="display:inline" onsubmit="return confirm('삭제하시겠습니까?')">
+  {% csrf_token %}
+  <input type="hidden" name="entity" value="{{ entity }}" />
+  <input type="hidden" name="action" value="delete" />
+  <input type="hidden" name="pk" value="{{ pk }}" />
+  <button type="submit" class="pfe-mini pfe-del">삭제</button>
+</form>

@@ -1,0 +1,572 @@
+{% extends "base.html" %}
+{% block title %}포트폴리오 편집{% endblock %}
+
+{% block extra_css %}
+<style>
+.pfe-wrap { max-width: 980px; margin: 0 auto; padding: 40px 24px 90px; }
+.pfe-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 26px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.pfe-tab { padding: 8px 16px; border-radius: 100px; border: 1px solid var(--line); background: var(--bg); color: var(--text-muted); font-size: .85rem; cursor: pointer; }
+.pfe-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pfe-panel { display: none; }
+.pfe-panel.active { display: block; }
+
+.pfe-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin-bottom: 16px; }
+.pfe-card h3 { font-size: .9rem; color: var(--heading); margin: 0 0 16px; }
+.pfe-list-item { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; background: var(--bg); }
+.pfe-li-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pfe-li-title { font-size: .9rem; color: var(--heading); font-weight: 600; }
+.pfe-li-title .muted { color: var(--text-muted); font-weight: 400; font-size: .8rem; margin-left: 6px; }
+.pfe-actions { display: flex; gap: 6px; white-space: nowrap; }
+.pfe-mini { padding: 4px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: .78rem; cursor: pointer; }
+.pfe-del { border-color: #e55; color: #e55; }
+.pfe-del:hover { background: #e55; color: #fff; }
+
+.pfe-form { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.pfe-form.open { display: block; }
+.pfe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.pfe-grid.thirds { grid-template-columns: 1fr 1fr 1fr; }
+.field-sm { display: flex; flex-direction: column; gap: 5px; }
+.field-sm.full { grid-column: 1 / -1; }
+.field-sm label { font-size: .72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+.field-sm input, .field-sm textarea, .field-sm select {
+  padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: .87rem; outline: none;
+}
+.field-sm input:focus, .field-sm textarea:focus { border-color: var(--accent); }
+.pfe-add { border: 1.5px dashed var(--line); border-radius: 10px; padding: 16px; }
+.pfe-add > summary { cursor: pointer; font-size: .85rem; color: var(--accent); font-weight: 600; list-style: none; }
+.pfe-add[open] > summary { margin-bottom: 14px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.chk input { accent-color: var(--accent); }
+@media(max-width:640px){ .pfe-grid, .pfe-grid.thirds { grid-template-columns: 1fr; } }
+
+/* ── 구성·순서 탭 ── */
+.sec-list { list-style: none; margin: 0; padding: 0; }
+.sec-row {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 8px; background: var(--bg);
+}
+.sec-head { display: flex; align-items: center; gap: 12px; cursor: grab; }
+.sec-row.dragging { opacity: .4; border-color: var(--accent); }
+.sec-row.drag-over { border-color: var(--accent); box-shadow: 0 -3px 0 var(--accent) inset; }
+.sec-drag { color: var(--text-muted); font-size: 1.15rem; cursor: grab; }
+.sec-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sec-title { font-size: .92rem; font-weight: 600; color: var(--heading); }
+.sec-kind { font-size: .74rem; color: var(--text-muted); }
+.sec-acts { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sec-hidden { font-size: .72rem; color: #e08a00; background: rgba(224,138,0,.12); padding: 2px 8px; border-radius: 6px; }
+.sec-row .pfe-form { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="pfe-wrap">
+
+    <div class="page-header">
+      <div class="kicker">Admin · Portfolio</div>
+      <h1>포트폴리오 편집 <span class="accent">.</span></h1>
+      <p style="color:var(--text-muted);margin-top:8px">
+        내용을 편집하고 <a href="{% url 'portfolio:page' %}" target="_blank" style="color:var(--accent)">포트폴리오 페이지 미리보기</a>에서 확인하세요.
+        이름·사진·이메일·GitHub는 <a href="{% url 'core:profile_edit' %}" style="color:var(--accent)">프로필 편집</a>에서 관리됩니다.
+      </p>
+    </div>
+
+    <div class="pfe-tabs">
+      <button class="pfe-tab active" data-tab="layout">구성 · 순서</button>
+      <button class="pfe-tab" data-tab="settings">설정</button>
+      <button class="pfe-tab" data-tab="education">학력</button>
+      <button class="pfe-tab" data-tab="skillbar">스킬(막대)</button>
+      <button class="pfe-tab" data-tab="skilltag">스킬(태그)</button>
+      <button class="pfe-tab" data-tab="award">수상·자격</button>
+      <button class="pfe-tab" data-tab="activity">활동</button>
+      <button class="pfe-tab" data-tab="project">프로젝트</button>
+      <button class="pfe-tab" data-tab="language">어학</button>
+    </div>
+
+    {# ── 구성 · 순서 ── #}
+    <div class="pfe-panel active" id="panel-layout">
+      <div class="pfe-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
+          <h3 style="margin:0">섹션 구성 · 순서</h3>
+          <a href="{% url 'portfolio:section_new' %}" class="btn btn-primary" style="padding:8px 16px">＋ 커스텀 섹션 추가</a>
+        </div>
+        <p style="color:var(--text-muted);font-size:.82rem;margin:0 0 16px">
+          행을 <strong>드래그</strong>해 순서를 바꾼 뒤 <strong>순서 저장</strong>을 누르세요.
+          체크를 끄면 페이지에서 숨겨집니다. 고정 섹션(학력·스킬 등)은 항목이 있을 때만 노출됩니다.
+        </p>
+
+        <ul class="sec-list" id="secList">
+          {% for sec in sections_all %}
+          <li class="sec-row" draggable="true" data-pk="{{ sec.pk }}">
+            <div class="sec-head">
+              <span class="sec-drag" title="드래그해서 이동">⠿</span>
+              <span class="sec-info">
+                <span class="sec-title">{{ sec.title }}</span>
+                <span class="sec-kind">{{ sec.get_kind_display }}{% if not sec.is_fixed %} · 커스텀{% endif %}</span>
+              </span>
+              <span class="sec-acts">
+                {% if not sec.is_visible %}<span class="sec-hidden">숨김</span>{% endif %}
+                <button type="button" class="pfe-mini" onclick="pfeToggle('sec{{ sec.pk }}')">이름·표시</button>
+                {% if not sec.is_fixed %}
+                <a href="{% url 'portfolio:section_edit' sec.pk %}" class="pfe-mini" style="text-decoration:none">본문 편집</a>
+                {% endif %}
+              </span>
+            </div>
+            <form method="post" class="pfe-form" id="sec{{ sec.pk }}">
+              {% csrf_token %}
+              <input type="hidden" name="entity" value="section" />
+              <input type="hidden" name="action" value="edit" />
+              <input type="hidden" name="pk" value="{{ sec.pk }}" />
+              <div class="pfe-grid">
+                <div class="field-sm"><label>제목 (내비·헤더)</label><input name="title" value="{{ sec.title }}" /></div>
+                <div class="field-sm"><label>영문 라벨</label><input name="title_en" value="{{ sec.title_en }}" /></div>
+                <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_visible" {% if sec.is_visible %}checked{% endif %} /> 표시</span></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+                {% if not sec.is_fixed %}{% include "portfolio/_delete.html" with entity="section" pk=sec.pk %}{% endif %}
+              </div>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <form method="post" id="secOrderForm" style="margin-top:12px">
+          {% csrf_token %}
+          <input type="hidden" name="entity" value="section_order" />
+          <input type="hidden" name="order" id="secOrderInput" />
+          <button type="submit" class="btn btn-primary">순서 저장</button>
+        </form>
+      </div>
+    </div>
+
+    {# ── 설정 ── #}
+    <div class="pfe-panel" id="panel-settings">
+      <div class="pfe-card">
+        <h3>포트폴리오 설정</h3>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="entity" value="settings" />
+          <div class="chk" style="margin-bottom:14px">
+            <input type="checkbox" name="is_public" id="isPublic" {% if s.is_public %}checked{% endif %} />
+            <label for="isPublic">공개 (끄면 로그인한 관리자만 열람 가능)</label>
+          </div>
+          <div class="pfe-grid">
+            <div class="field-sm"><label>연도 라벨</label><input type="text" name="year_label" value="{{ s.year_label }}" /></div>
+            <div class="field-sm"><label>생년월일 (Born)</label><input type="text" name="born" value="{{ s.born }}" placeholder="1997. 01. 31" /></div>
+            <div class="field-sm full"><label>타이핑 문구</label><input type="text" name="headline_typing" value="{{ s.headline_typing }}" placeholder="경영과 기술을 잇는" /></div>
+            <div class="field-sm full"><label>히어로 소개문</label><textarea name="intro" rows="3">{{ s.intro }}</textarea></div>
+            <div class="field-sm full"><label>히어로 태그 (쉼표 구분)</label><input type="text" name="hero_tags" value="{{ s.hero_tags }}" placeholder="경영학 × 컴퓨터공학, 데이터 분석, 서비스 기획" /></div>
+            <div class="field-sm"><label>연락처 제목</label><input type="text" name="contact_headline" value="{{ s.contact_headline }}" /></div>
+            <div class="field-sm"><label>Blog 링크 (비우면 홈)</label><input type="text" name="blog_url" value="{{ s.blog_url }}" placeholder="/" /></div>
+            <div class="field-sm full"><label>연락처 부제</label><input type="text" name="contact_sub" value="{{ s.contact_sub }}" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding:8px 22px">저장</button>
+        </form>
+      </div>
+    </div>
+
+    {# ── 학력 ── #}
+    <div class="pfe-panel" id="panel-education">
+      <div class="pfe-card">
+        <h3>학력</h3>
+        {% for e in education %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ e.org }}<span class="muted">{{ e.period }}{% if not e.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('edu{{ e.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="education" pk=e.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="edu{{ e.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="education" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ e.pk }}" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>기간</label><input name="period" value="{{ e.period }}" /></div>
+              <div class="field-sm"><label>학교/기관</label><input name="org" value="{{ e.org }}" /></div>
+              <div class="field-sm"><label>학위</label><input name="degree" value="{{ e.degree }}" /></div>
+              <div class="field-sm"><label>뱃지 (GPA 등)</label><input name="badge" value="{{ e.badge }}" /></div>
+              <div class="field-sm full"><label>상세</label><input name="detail" value="{{ e.detail }}" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ e.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if e.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다.</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 학력 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="education" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>기간</label><input name="period" placeholder="2016 — 2025" /></div>
+              <div class="field-sm"><label>학교/기관</label><input name="org" /></div>
+              <div class="field-sm"><label>학위</label><input name="degree" placeholder="학사" /></div>
+              <div class="field-sm"><label>뱃지</label><input name="badge" placeholder="GPA 3.69 / 4.5" /></div>
+              <div class="field-sm full"><label>상세</label><input name="detail" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 스킬(막대) ── #}
+    <div class="pfe-panel" id="panel-skillbar">
+      <div class="pfe-card">
+        <h3>스킬 (막대 그래프)</h3>
+        {% for b in skill_bars %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ b.name }}<span class="muted">{{ b.group }} · {{ b.value }}{% if not b.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('sb{{ b.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="skillbar" pk=b.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="sb{{ b.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="skillbar" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ b.pk }}" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>그룹</label><input name="group" value="{{ b.group }}" /></div>
+              <div class="field-sm"><label>이름</label><input name="name" value="{{ b.name }}" /></div>
+              <div class="field-sm"><label>값 (0~100)</label><input type="number" name="value" value="{{ b.value }}" min="0" max="100" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ b.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if b.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다.</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 스킬(막대) 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="skillbar" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>그룹</label><input name="group" placeholder="데이터 · 분석" /></div>
+              <div class="field-sm"><label>이름</label><input name="name" /></div>
+              <div class="field-sm"><label>값 (0~100)</label><input type="number" name="value" value="70" min="0" max="100" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 스킬(태그) ── #}
+    <div class="pfe-panel" id="panel-skilltag">
+      <div class="pfe-card">
+        <h3>스킬 (태그)</h3>
+        {% for t in skill_tags %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ t.name }}<span class="muted">{{ t.group }}{% if not t.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('st{{ t.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="skilltag" pk=t.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="st{{ t.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="skilltag" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ t.pk }}" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>그룹</label><input name="group" value="{{ t.group }}" /></div>
+              <div class="field-sm"><label>이름</label><input name="name" value="{{ t.name }}" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ t.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if t.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다.</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 스킬(태그) 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="skilltag" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>그룹</label><input name="group" placeholder="개발 · 도구" /></div>
+              <div class="field-sm"><label>이름</label><input name="name" placeholder="Python" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 수상·자격 ── #}
+    <div class="pfe-panel" id="panel-award">
+      <div class="pfe-card">
+        <h3>수상 · 자격증</h3>
+        {% for a in awards %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ a.icon }} {{ a.title }}<span class="muted">{{ a.date }}{% if not a.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('aw{{ a.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="award" pk=a.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="aw{{ a.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="award" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ a.pk }}" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>아이콘(이모지)</label><input name="icon" value="{{ a.icon }}" /></div>
+              <div class="field-sm"><label>날짜</label><input name="date" value="{{ a.date }}" placeholder="2023.07" /></div>
+              <div class="field-sm full"><label>제목</label><input name="title" value="{{ a.title }}" /></div>
+              <div class="field-sm full"><label>부제</label><textarea name="subtitle" rows="2">{{ a.subtitle }}</textarea></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ a.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if a.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다.</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 수상·자격 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="award" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>아이콘(이모지)</label><input name="icon" value="🏆" /></div>
+              <div class="field-sm"><label>날짜</label><input name="date" placeholder="2023.07" /></div>
+              <div class="field-sm full"><label>제목</label><input name="title" /></div>
+              <div class="field-sm full"><label>부제</label><textarea name="subtitle" rows="2"></textarea></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 활동 ── #}
+    <div class="pfe-panel" id="panel-activity">
+      <div class="pfe-card">
+        <h3>활동</h3>
+        {% for a in activities %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ a.title }}<span class="muted">{{ a.period }}{% if not a.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('ac{{ a.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="activity" pk=a.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="ac{{ a.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="activity" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ a.pk }}" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>기간</label><input name="period" value="{{ a.period }}" /></div>
+              <div class="field-sm"><label>제목</label><input name="title" value="{{ a.title }}" /></div>
+              <div class="field-sm full"><label>상세</label><input name="detail" value="{{ a.detail }}" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ a.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if a.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다. (활동은 내용이 있을 때만 페이지에 노출됩니다)</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 활동 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="activity" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>기간</label><input name="period" placeholder="2023" /></div>
+              <div class="field-sm"><label>제목</label><input name="title" /></div>
+              <div class="field-sm full"><label>상세</label><input name="detail" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 프로젝트 ── #}
+    <div class="pfe-panel" id="panel-project">
+      <div class="pfe-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px">
+          <h3 style="margin:0">프로젝트</h3>
+          <a href="{% url 'portfolio:project_new' %}" class="btn btn-primary" style="padding:8px 16px">＋ 상세 프로젝트 작성</a>
+        </div>
+        <p style="color:var(--text-muted);font-size:.82rem;margin:-6px 0 16px">
+          아래 <strong>수정</strong>은 카드 정보(제목·요약·태그·순서)를 빠르게 편집합니다.
+          긴 설명·이미지·다이어그램이 있는 <strong>1페이지 상세</strong>는 <strong>상세 편집</strong>에서 작성하세요.
+        </p>
+        {% for p in projects %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ p.title }}<span class="muted">{{ p.context }}{% if p.has_detail %} · 상세 있음{% endif %}{% if not p.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <a href="{% url 'portfolio:project_edit' p.slug %}" class="pfe-mini" style="text-decoration:none">상세 편집</a>
+              <button type="button" class="pfe-mini" onclick="pfeToggle('pj{{ p.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="project" pk=p.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="pj{{ p.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="project" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ p.pk }}" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>컨텍스트 (예: 캡스톤 · A)</label><input name="context" value="{{ p.context }}" /></div>
+              <div class="field-sm"><label>태그 (쉼표 구분)</label><input name="tags" value="{{ p.tags }}" /></div>
+              <div class="field-sm full"><label>제목</label><input name="title" value="{{ p.title }}" /></div>
+              <div class="field-sm full"><label>설명</label><textarea name="description" rows="3">{{ p.description }}</textarea></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ p.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다.</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 프로젝트 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="project" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid">
+              <div class="field-sm"><label>컨텍스트</label><input name="context" placeholder="캡스톤디자인 · A" /></div>
+              <div class="field-sm"><label>태그 (쉼표)</label><input name="tags" placeholder="Python, LightGBM" /></div>
+              <div class="field-sm full"><label>제목</label><input name="title" /></div>
+              <div class="field-sm full"><label>설명</label><textarea name="description" rows="3"></textarea></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ── 어학 ── #}
+    <div class="pfe-panel" id="panel-language">
+      <div class="pfe-card">
+        <h3>어학</h3>
+        {% for l in languages %}
+        <div class="pfe-list-item">
+          <div class="pfe-li-head">
+            <div class="pfe-li-title">{{ l.name }}<span class="muted">{{ l.score }}{% if not l.is_active %} · 숨김{% endif %}</span></div>
+            <div class="pfe-actions">
+              <button type="button" class="pfe-mini" onclick="pfeToggle('lg{{ l.pk }}')">수정</button>
+              {% include "portfolio/_delete.html" with entity="language" pk=l.pk %}
+            </div>
+          </div>
+          <form method="post" class="pfe-form" id="lg{{ l.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="language" /><input type="hidden" name="action" value="edit" /><input type="hidden" name="pk" value="{{ l.pk }}" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>이름</label><input name="name" value="{{ l.name }}" /></div>
+              <div class="field-sm"><label>점수/등급</label><input name="score" value="{{ l.score }}" /></div>
+              <div class="field-sm"><label>날짜</label><input name="date" value="{{ l.date }}" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="{{ l.order }}" min="0" /></div>
+              <div class="field-sm"><label>&nbsp;</label><span class="chk"><input type="checkbox" name="is_active" {% if l.is_active %}checked{% endif %} /> 공개</span></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">저장</button>
+          </form>
+        </div>
+        {% empty %}<p style="color:var(--text-muted)">항목이 없습니다. (어학은 내용이 있을 때만 페이지에 노출됩니다)</p>{% endfor %}
+
+        <details class="pfe-add">
+          <summary>+ 어학 추가</summary>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="entity" value="language" /><input type="hidden" name="action" value="add" />
+            <div class="pfe-grid thirds">
+              <div class="field-sm"><label>이름</label><input name="name" placeholder="TOEIC" /></div>
+              <div class="field-sm"><label>점수/등급</label><input name="score" placeholder="900" /></div>
+              <div class="field-sm"><label>날짜</label><input name="date" placeholder="2023.05" /></div>
+              <div class="field-sm"><label>순서</label><input type="number" name="order" value="0" min="0" /></div>
+            </div>
+            <button class="btn btn-primary" style="padding:7px 18px">추가</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function pfeToggle(id){ var el=document.getElementById(id); if(el) el.classList.toggle('open'); }
+(function(){
+  var tabs=document.querySelectorAll('.pfe-tab');
+  var panels=document.querySelectorAll('.pfe-panel');
+  function activate(name, updateHash){
+    var found=false;
+    tabs.forEach(function(x){
+      var on=x.dataset.tab===name;
+      x.classList.toggle('active', on);
+      if(on) found=true;
+    });
+    if(!found) return false;
+    panels.forEach(function(p){p.classList.remove('active');});
+    var p=document.getElementById('panel-'+name);
+    if(p) p.classList.add('active');
+    if(updateHash){ try{ history.replaceState(null,'', '#'+name); }catch(e){} }
+    return true;
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click',function(){ activate(t.dataset.tab, true); });
+  });
+  // URL 해시로 특정 탭 열기 (예: /portfolio/edit/#project)
+  var initial=(location.hash||'').replace('#','');
+  if(initial) activate(initial, false);
+})();
+
+/* ── 섹션 드래그 앤 드롭 정렬 ── */
+(function(){
+  var list=document.getElementById('secList');
+  if(!list) return;
+  var orderInput=document.getElementById('secOrderInput');
+  var dragEl=null;
+
+  function syncOrder(){
+    var ids=[].map.call(list.querySelectorAll('.sec-row'),function(r){return r.dataset.pk;});
+    if(orderInput) orderInput.value=ids.join(',');
+  }
+  syncOrder();
+
+  list.addEventListener('dragstart',function(e){
+    var row=e.target.closest('.sec-row'); if(!row) return;
+    dragEl=row; row.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+  });
+  list.addEventListener('dragend',function(){
+    if(dragEl) dragEl.classList.remove('dragging');
+    list.querySelectorAll('.drag-over').forEach(function(r){r.classList.remove('drag-over');});
+    dragEl=null; syncOrder();
+  });
+  list.addEventListener('dragover',function(e){
+    e.preventDefault();
+    var over=e.target.closest('.sec-row');
+    if(!over||over===dragEl) return;
+    list.querySelectorAll('.drag-over').forEach(function(r){r.classList.remove('drag-over');});
+    var rect=over.getBoundingClientRect();
+    var after=(e.clientY-rect.top)/rect.height>0.5;
+    over.classList.add('drag-over');
+    if(after) over.after(dragEl); else over.before(dragEl);
+  });
+  list.addEventListener('drop',function(e){ e.preventDefault(); syncOrder(); });
+
+  /* 편집 폼 열림 상태에선 드래그 방지(텍스트 선택 위해) */
+  list.querySelectorAll('.pfe-form input, .pfe-form textarea').forEach(function(el){
+    el.addEventListener('mousedown',function(e){ e.stopPropagation(); });
+  });
+})();
+</script>
+{% endblock %}

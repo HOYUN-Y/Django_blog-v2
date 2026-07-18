@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}접근 코드 입력 · {{ doc.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.access-shell { display:flex; align-items:center; justify-content:center; min-height:60vh; }
+.access-box { background:var(--bg-elev); border:1px solid var(--line); border-radius:12px; padding:40px 36px; max-width:420px; width:100%; box-shadow:var(--shadow); text-align:center; }
+.access-icon { width:56px; height:56px; background:var(--accent-soft); border-radius:12px; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; }
+.access-box h2 { font-size:1.3rem; font-weight:700; color:var(--heading); margin-bottom:8px; }
+.access-box p { font-size:.9rem; color:var(--text-muted); margin-bottom:24px; }
+.access-code-input { width:100%; text-align:center; letter-spacing:.3em; font-size:1.2rem; font-family:var(--font-mono); padding:12px 16px; border:2px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); outline:none; transition:border-color .2s; }
+.access-code-input:focus { border-color:var(--accent); }
+.access-error { color:#c53030; background:rgba(220,50,50,.1); border:1px solid rgba(220,50,50,.25); border-radius:6px; padding:9px 14px; font-size:.87rem; margin-bottom:16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+    <a href="{% url 'archive:list' %}" class="back-link" style="display:inline-block;margin-bottom:32px">← 자료실로</a>
+
+    <div class="access-shell">
+      <div class="access-box reveal" style="--d:.1s">
+        <div class="access-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <rect x="5" y="11" width="14" height="9" rx="2" stroke="var(--accent)" stroke-width="1.8"/>
+            <path d="M8 11V8a4 4 0 018 0v3" stroke="var(--accent)" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <h2>{{ doc.title }}</h2>
+        <p>이 파일을 열람하려면<br/>접근 코드를 입력해주세요.</p>
+
+        {% if messages %}
+        {% for msg in messages %}
+        <div class="access-error">{{ msg }}</div>
+        {% endfor %}
+        {% endif %}
+
+        <form method="post" action="{% url 'archive:access' doc.pk %}">
+          {% csrf_token %}
+          <input class="access-code-input" type="password" name="code"
+                 placeholder="· · · ·" autocomplete="off" autofocus maxlength="20" />
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:16px">
+            확인
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}자료 관리{% endblock %}
+
+{% block extra_css %}
+<style>
+.manage-grid { display:grid; grid-template-columns:1fr 360px; gap:32px; align-items:start; }
+.doc-table { width:100%; border-collapse:collapse; }
+.doc-table th { text-align:left; font-size:.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; padding:8px 12px; border-bottom:2px solid var(--line); white-space:nowrap; }
+.doc-table td { white-space:nowrap; }
+.doc-table td:first-child { white-space:normal; }
+.doc-table td { padding:12px; border-bottom:1px solid var(--line); font-size:.88rem; color:var(--text); vertical-align:middle; }
+.doc-table tr:hover td { background:var(--bg-alt); }
+.del-btn { padding:4px 10px; border:1px solid #e55; color:#e55; border-radius:4px; background:none; cursor:pointer; font-size:.78rem; }
+.del-btn:hover { background:#e55; color:#fff; }
+.edit-btn { padding:4px 10px; border:1px solid var(--line); color:var(--text); border-radius:4px; background:none; cursor:pointer; font-size:.78rem; }
+.edit-btn:hover { background:var(--bg-alt); }
+.add-card { background:var(--bg-elev); border:1px solid var(--line); border-radius:12px; padding:28px; position:sticky; top:80px; }
+.add-card h2 { font-size:1rem; font-weight:700; color:var(--heading); margin-bottom:20px; }
+.field-sm { display:flex; flex-direction:column; gap:5px; margin-bottom:14px; }
+.field-sm label { font-size:.75rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+.field-sm input, .field-sm select, .field-sm textarea {
+  padding:9px 12px; border:1.5px solid var(--line); border-radius:6px;
+  background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:.88rem; outline:none;
+}
+.field-sm input:focus, .field-sm select:focus, .field-sm textarea:focus { border-color:var(--accent); }
+.pw-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; }
+.pw-icon.locked { background:rgba(220,50,50,.1); color:#c53030; }
+.pw-icon.open { background:rgba(180,180,180,.15); color:var(--text-muted); }
+
+/* 수정 모달 */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:900; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:var(--bg-elev); border:1px solid var(--line); border-radius:14px; padding:32px; width:100%; max-width:480px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+.modal h3 { font-size:1.05rem; font-weight:700; color:var(--heading); margin-bottom:20px; }
+.modal-foot { display:flex; gap:10px; margin-top:20px; }
+.modal-foot button { flex:1; }
+.hint { font-size:.76rem; color:var(--text-muted); margin-top:3px; }
+
+@media(max-width:900px){.manage-grid{grid-template-columns:1fr;}.add-card{position:static;}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page page-enter">
+  <div class="wrap">
+
+    <div class="page-header reveal" style="--d:0s">
+      <div class="kicker">Admin · Archive</div>
+      <h1>자료 관리 <span class="accent">.</span></h1>
+    </div>
+
+    {% if messages %}
+    <div style="margin-bottom:16px">
+      {% for msg in messages %}
+      <div class="access-error" style="color:{% if msg.tags == 'success' %}#2e7d50{% else %}#c53030{% endif %};background:{% if msg.tags == 'success' %}rgba(50,180,100,.1){% else %}rgba(220,50,50,.1){% endif %};border:1px solid {% if msg.tags == 'success' %}rgba(50,180,100,.25){% else %}rgba(220,50,50,.25){% endif %};border-radius:6px;padding:9px 14px;font-size:.88rem;">
+        {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="manage-grid reveal" style="--d:.1s">
+
+      <!-- 자료 목록 -->
+      <div>
+        {% if docs %}
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th>제목</th><th>유형</th><th>업로드일</th><th>비밀번호</th><th>다운로드</th><th>공개</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in docs %}
+            <tr>
+              <td>
+                <strong>{{ doc.title }}</strong><br/>
+                <span style="color:var(--text-muted);font-size:.78rem">{{ doc.original_filename }}</span>
+              </td>
+              <td>{{ doc.get_doc_type_display }}</td>
+              <td>{{ doc.uploaded_at|date:"Y.m.d" }}</td>
+              <td>
+                {% if doc.access_password %}
+                <span class="pw-icon locked" title="비밀번호 설정됨">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>
+                  </svg>
+                </span>
+                {% else %}
+                <span class="pw-icon open" title="비밀번호 없음">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/>
+                  </svg>
+                </span>
+                {% endif %}
+              </td>
+              <td>{% if doc.allow_download %}✓{% else %}—{% endif %}</td>
+              <td>{% if doc.is_active %}✓{% else %}—{% endif %}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="edit-btn"
+                  onclick="openEdit({{ doc.pk }}, '{{ doc.title|escapejs }}', '{{ doc.doc_type }}', '{{ doc.description|escapejs }}', {{ doc.allow_download|yesno:'true,false' }}, {{ doc.is_active|yesno:'true,false' }}, {{ doc.access_password|yesno:'true,false' }})">
+                  수정
+                </button>
+                <form method="post" onsubmit="return confirm('삭제하시겠습니까?')" style="margin:0">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="doc_id" value="{{ doc.pk }}" />
+                  <button type="submit" class="del-btn">삭제</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="color:var(--text-muted);padding:40px 0">등록된 자료가 없습니다.</p>
+        {% endif %}
+      </div>
+
+      <!-- 파일 추가 -->
+      <div class="add-card">
+        <h2>+ 자료 추가</h2>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add" />
+          <div class="field-sm">
+            <label>제목 *</label>
+            <input type="text" name="title" placeholder="성적표 / 자격증명 등" required />
+          </div>
+          <div class="field-sm">
+            <label>유형</label>
+            <select name="doc_type">
+              <option value="resume">이력서/CV</option>
+              <option value="certification">자격증/성적표</option>
+              <option value="project">프로젝트</option>
+              <option value="etc">기타</option>
+            </select>
+          </div>
+          <div class="field-sm">
+            <label>설명</label>
+            <textarea name="description" rows="2" placeholder="자료에 대한 간단한 설명"></textarea>
+          </div>
+          <div class="field-sm">
+            <label>접근 비밀번호</label>
+            <input type="password" name="access_password" placeholder="비워두면 공개 열람" autocomplete="new-password" />
+            <p class="hint">설정 시 이 비밀번호를 입력해야 열람 가능합니다.</p>
+          </div>
+          <div class="field-sm">
+            <label>파일 *</label>
+            <input type="file" name="file" required />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+            <input type="checkbox" name="allow_download" id="allowDl" style="accent-color:var(--accent)" />
+            <label for="allowDl" style="font-size:.88rem;color:var(--text)">다운로드 허용</label>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">업로드</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 수정 모달 -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h3>자료 수정</h3>
+    <form method="post" id="editForm">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="edit" />
+      <input type="hidden" name="doc_id" id="editDocId" />
+      <div class="field-sm">
+        <label>제목 *</label>
+        <input type="text" name="title" id="editTitle" required />
+      </div>
+      <div class="field-sm">
+        <label>유형</label>
+        <select name="doc_type" id="editDocType">
+          <option value="resume">이력서/CV</option>
+          <option value="certification">자격증/성적표</option>
+          <option value="project">프로젝트</option>
+          <option value="etc">기타</option>
+        </select>
+      </div>
+      <div class="field-sm">
+        <label>설명</label>
+        <textarea name="description" id="editDesc" rows="2"></textarea>
+      </div>
+      <div class="field-sm">
+        <label>새 비밀번호 (변경 시에만 입력)</label>
+        <input type="password" name="access_password" id="editPw" placeholder="비워두면 기존 비밀번호 유지" autocomplete="new-password" />
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px" id="clearPwRow">
+        <input type="checkbox" name="clear_password" id="clearPw" style="accent-color:var(--accent)" />
+        <label for="clearPw" style="font-size:.88rem;color:var(--text)">비밀번호 해제 (공개 열람으로 변경)</label>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <input type="checkbox" name="allow_download" id="editAllowDl" style="accent-color:var(--accent)" />
+        <label for="editAllowDl" style="font-size:.88rem;color:var(--text)">다운로드 허용</label>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <input type="checkbox" name="is_active" id="editActive" style="accent-color:var(--accent)" />
+        <label for="editActive" style="font-size:.88rem;color:var(--text)">공개 (목록에 표시)</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeEdit()">취소</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEdit(pk, title, docType, desc, allowDl, isActive, hasPw) {
+  document.getElementById("editDocId").value = pk;
+  document.getElementById("editTitle").value = title;
+  document.getElementById("editDocType").value = docType;
+  document.getElementById("editDesc").value = desc;
+  document.getElementById("editAllowDl").checked = allowDl;
+  document.getElementById("editActive").checked = isActive;
+  document.getElementById("editPw").value = "";
+  document.getElementById("clearPw").checked = false;
+  document.getElementById("clearPwRow").style.display = hasPw ? "flex" : "none";
+  document.getElementById("editModal").classList.add("open");
+}
+function closeEdit() {
+  document.getElementById("editModal").classList.remove("open");
+}
+document.getElementById("editModal").addEventListener("click", function(e) {
+  if (e.target === this) closeEdit();
+});
+</script>
+{% endblock %}
