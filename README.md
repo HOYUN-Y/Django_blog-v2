@@ -2,6 +2,10 @@
   <img src="static/img/logo-navy.svg" alt="def hy() 로고" width="300">
 </p>
 
+<p align="center">
+  <a href="https://devprofessional.xyz"><strong>🌐 라이브 사이트 — devprofessional.xyz</strong></a>
+</p>
+
 # 포트폴리오 블로그 (Django)
 
 데이터 분석 · AI · 풀스택 개발을 소개하기 위한 **개인 포트폴리오 + 블로그 사이트**입니다.
@@ -10,8 +14,9 @@
 
 > **이 저장소는 공개용(로컬 실행 전용) 코드입니다.**
 > 실제 서비스는 별도 프라이빗 저장소에서 **Vercel + Neon(PostgreSQL) + Cloudinary**
-> 스택으로 배포·운영 중이며, 이 공개본은 그 코드에서 배포 인프라 의존성과 개인정보를
-> 걷어내고 **`python manage.py runserver`로 바로 돌아가도록** 정리한 버전입니다.
+> 스택으로 배포·운영 중이며([devprofessional.xyz](https://devprofessional.xyz)),
+> 이 공개본은 그 코드에서 배포 인프라 의존성과 개인정보를 걷어내고
+> **`python manage.py runserver`로 바로 돌아가도록** 정리한 버전입니다.
 > (배포 구조 설명은 아래 [배포 구조](#배포-구조-실서비스-기준) 참고)
 
 ---
@@ -165,7 +170,8 @@ python manage.py test chatbot core archive
 
 ## 배포 구조 (실서비스 기준)
 
-이 공개본은 로컬 실행 전용이지만, **실제 서비스는 프라이빗 저장소에서 다음 구조로 배포·운영 중입니다.**
+이 공개본은 로컬 실행 전용이지만, **실제 서비스는 프라이빗 저장소에서 다음 구조로 배포·운영 중입니다**
+([devprofessional.xyz](https://devprofessional.xyz) — 실제 운영 사이트).
 코드는 비공개여도 운영 중인 사이트가 있으므로, 이 문서는 그 배포 방식을 기록으로 남깁니다.
 
 ```
